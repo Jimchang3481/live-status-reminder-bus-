@@ -10,8 +10,13 @@ if (keystorePropertiesFile.exists()) {
 }
 
 android {
-    namespace = "com.github.jimmy90109.livestatus"
+    namespace = "com.github.jimchang3481.livestatus.bus"
     compileSdk = 37
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_21
+        targetCompatibility JavaVersion.VERSION_21
+    }
 
     signingConfigs {
         release {
@@ -25,7 +30,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.github.jimmy90109.livestatus"
+        applicationId = "com.github.jimchang3481.livestatus.bus"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         minSdk = 36
         targetSdk = 37
@@ -137,6 +142,7 @@ dependencies {
     implementation "androidx.compose.ui:ui"
     implementation "androidx.compose.ui:ui-tooling-preview"
     implementation "io.github.d4viddf:hyperisland_kit:0.4.4"
+    implementation "top.yukonga.miuix.kmp:miuix:0.8.8"
     debugImplementation "androidx.compose.ui:ui-tooling"
     testImplementation "junit:junit:4.13.2"
     androidTestImplementation "androidx.test:runner:1.7.0"
