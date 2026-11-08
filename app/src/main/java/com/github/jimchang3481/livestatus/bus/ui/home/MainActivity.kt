@@ -111,6 +111,31 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+
+    override fun onResume() {
+        super.onResume()
+        // 解決 Android 系統在背景殺死 NotificationListenerService 導致後續無效的 Bug
+        val hasPermission = NotificationManagerCompat.getEnabledListenerPackages(this).contains(packageName)
+        if (hasPermission) {
+            try {
+                val componentName = android.content.ComponentName(this, LiveStatusNotificationListenerService::class.java)
+                val pm = packageManager
+                pm.setComponentEnabledSetting(
+                    componentName,
+                    android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                    android.content.pm.PackageManager.DONT_KILL_APP
+                )
+                pm.setComponentEnabledSetting(
+                    componentName,
+                    android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
+                    android.content.pm.PackageManager.DONT_KILL_APP
+                )
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+        }
+    }
+
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
