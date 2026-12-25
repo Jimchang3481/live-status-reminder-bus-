@@ -999,7 +999,7 @@ fun SettingsTab(themeMode: String, onThemeModeChange: (String) -> Unit) {
                 PreferenceItem(
                     icon = Icons.Rounded.Code,
                     title = "版本",
-                    subtitle = "1.1.0 (基於 Jimmy Huang (jimmy90109) MIT 開源專案精簡客製化)"
+                    subtitle = "1.1.1 (基於 Jimmy Huang (jimmy90109) MIT 開源專案精簡客製化)"
                 )
                 
                 HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
