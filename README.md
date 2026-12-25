@@ -1,6 +1,5 @@
 <p align="center">
-  <!-- 請將 App 圖示放至 screenshots/appicon.png 後取消註解或替換路徑 -->
-  <img width="160" src="screenshots/appicon.png" alt="Bus+ 即時動態 Logo">
+  <img width="160" src="screenshots/appicon.jpg" alt="Bus+ 即時動態 Logo">
 </p>
 
 <h1 align="center">Bus+ 即時動態 (Live Updates for Bus+)</h1>
@@ -63,8 +62,6 @@ Android 16 Native Live Updates (ProgressStyle + ShortCriticalText)
 ---
 
 ## 📸 介面截圖與功能展示
-
-<!-- 請將截圖放入 screenshots/ 資料夾後對應下方檔名即可顯示 -->
 
 | 首頁狀態 | 設定頁面 | 狀態列膠囊 | 展開進度條 |
 | :---: | :---: | :---: | :---: |
