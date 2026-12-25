@@ -49,7 +49,7 @@
     <string name="status_battery_opt_title">バッテリー最適化を無効推奨</string>
     <string name="status_battery_opt_subtitle">長期間未使用時のバックグラウンド終了を防ぎます</string>
     <string name="status_ready_title">監視サービス稼働中</string>
-    <string name="status_ready_subtitle">通知アクセス・ライブ更新・バックグラウンド保護が有効です</string>
+    <string name="status_ready_subtitle">通知アクセス・ライブ更新の準備完了</string>
     <string name="action_grant">許可</string>
     <string name="action_allow">許可</string>
     <string name="action_reconnect">再接続</string>
@@ -72,7 +72,6 @@
     <!-- Developer Tools -->
     <string name="section_dev_tools">テストツール</string>
     <string name="dev_try_title">ライブ通知テスト</string>
-    <string name="dev_try_subtitle">カプセル形式・進捗バー・フィルターを確認</string>
     <string name="mock_station_name">MRT大園駅</string>
     <string name="dev_mock_approaching_title">まもなく到着をテスト</string>
     <string name="dev_mock_approaching_subtitle">0分接近ライブ通知を送信</string>
@@ -98,6 +97,16 @@
     <string name="lang_en">English</string>
     <string name="lang_ja">日本語</string>
 
+    <string name="pref_live_icon_title">ライブ更新の左アイコン</string>
+    <string name="icon_style_bus">デフォルトのバスアイコン</string>
+    <string name="icon_style_app">アプリアイコン</string>
+    <string name="icon_style_custom">カスタム画像</string>
+    <string name="pref_custom_icon_upload_title">カスタム画像を選択または変更</string>
+    <string name="pref_custom_icon_upload_subtitle">PNG / WebP / JPG（上限 2 MB、透過 PNG 推奨、自動で 96×96 に縮小）</string>
+    <string name="custom_icon_import_success">カスタムアイコンを適用しました</string>
+    <string name="custom_icon_import_too_large">2 MB を超えています。小さい画像を選択してください。</string>
+    <string name="custom_icon_import_invalid">画像を読み込めませんでした。PNG / WebP / JPG を選択してください。</string>
+
     <string name="pref_capsule_style_title">カプセル表示形式</string>
     <string name="capsule_preview_label">カプセルプレビュー</string>
     <string name="style_minimal">シンプル英語 (5040 · 7m)</string>
@@ -110,10 +119,10 @@
     <string name="pref_route_approaching_title">接近時に路線番号を表示</string>
     <string name="pref_route_approaching_subtitle">接近カプセルに路線番号を含めます</string>
     <string name="pref_progress_bar_title">カウントダウン進捗バー</string>
-    <string name="pref_progress_bar_subtitle">ライブ更新に進捗バーを表示（ライトでは黒、ダークでは白アイコンを自動適用）</string>
+    <string name="pref_progress_bar_subtitle">ライブ更新に進捗バーを表示</string>
 
-    <!-- Settings: Permissions & Anti-Kill -->
-    <string name="section_notifications">権限とバックグラウンド保護</string>
+    <!-- Settings: Permissions -->
+    <string name="section_notifications">権限設定</string>
     <string name="perm_listener_title">通知アクセス</string>
     <string name="perm_listener_desc">Bus+ の到着通知を読み取り、Android 16 ネイティブ ライブ更新へ変換するために必要です。</string>
     <string name="perm_listener_btn">通知アクセスを開く →</string>
@@ -122,25 +131,20 @@
     <string name="perm_post_notif_desc">ステータスバーとロック画面にバスの到着カウントダウンを表示します。</string>
     <string name="perm_post_notif_btn">通知を許可 →</string>
 
-    <string name="perm_promoted_title">ライブ更新 (Android 16+)</string>
+    <string name="perm_promoted_title">ライブ更新</string>
     <string name="perm_promoted_desc">Android 16 以降でステータスバーに常駐カプセルを表示するにはライブ更新権限が必要です。</string>
     <string name="perm_promoted_btn">通知設定を開く →</string>
 
-    <string name="perm_battery_title">バッテリー最適化を無効化（常駐保護）</string>
-    <string name="perm_battery_desc">長期間利用しない場合でも OS や HyperOS に監視サービスが終了されるのを防ぎます。6時間ごとの自動ヘルスチェックと再起動時の自動復旧にも対応しています。</string>
+    <string name="perm_battery_title">バッテリー最適化を無効化</string>
+    <string name="perm_battery_desc">長期間利用しない場合でも OS に監視サービスが終了されるのを防ぎます。</string>
     <string name="perm_battery_btn">バッテリー制限を解除 →</string>
 
-    <!-- Settings: Xiaomi / HyperOS -->
-    <string name="section_xiaomi">Xiaomi / HyperOS バックグラウンド保護</string>
-    <string name="xiaomi_card_title">常駐保護設定</string>
-    <string name="xiaomi_card_intro">数日ぶりに乗車しても確実に動作させるため以下を確認してください：</string>
-    <string name="xiaomi_step_1">1. バックグラウンド自動起動を許可してください。</string>
-    <string name="xiaomi_step_2">2. 履歴画面でこのアプリをロックしてください。</string>
-    <string name="xiaomi_step_3">3. バッテリーセーバーを「制限なし」に設定してください。</string>
-    <string name="xiaomi_step_4">4. クイック設定に「Bus+ 同期」タイルを追加するとアプリを開かず1タップで再同期できます。</string>
-    <string name="action_xiaomi_autostart">自動起動設定を開く →</string>
-    <string name="action_xiaomi_battery">バッテリー制限設定を開く →</string>
-    <string name="action_app_system_settings">アプリ情報を開く →</string>
+    <!-- Settings: OEM Background -->
+    <string name="section_oem_background">Xiaomi・OPPO・vivo バックグラウンド起動設定</string>
+    <string name="oem_card_title">Xiaomi・OPPO・vivo バックグラウンド起動設定</string>
+    <string name="oem_card_desc">バックグラウンド自動起動とバッテリー設定を有効にしてください。</string>
+    <string name="action_oem_autostart">自動起動設定を開く →</string>
+    <string name="action_oem_battery">バッテリー制限設定を開く →</string>
 
     <!-- Settings: Diagnostics (Bug Report) -->
     <string name="section_diagnostics">不具合報告と診断</string>
@@ -153,8 +157,8 @@
 
     <!-- Settings: Privacy & About -->
     <string name="section_privacy">仕組みとプライバシー</string>
-    <string name="privacy_title">完全オフライン・通信権限ゼロ</string>
-    <string name="privacy_body">このアプリは端末内で Bus+ 通知を解析し、Android 16 ネイティブ ライブ更新に変換します。\n\nインターネット権限を一切持たず、外部へデータを送信することはできません。</string>
+    <string name="privacy_title">ローカル実行・通信権限なし</string>
+    <string name="privacy_body">このアプリは端末内で Bus+ 通知を解析し、Android 16 ネイティブ ライブ更新に変換します。</string>
 
     <string name="section_about">アプリについて</string>
     <string name="about_version_title">バージョン</string>

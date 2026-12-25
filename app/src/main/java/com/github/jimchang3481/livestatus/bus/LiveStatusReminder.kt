@@ -108,8 +108,9 @@ object LiveStatusReminder {
             null
         }
 
+        val smallIcon = LiveIconManager.resolveSmallIcon(context)
         val builder = Notification.Builder(context, CHANNEL_ID_SILENT)
-            .setSmallIcon(R.drawable.ic_bus_silhouette)
+            .setSmallIcon(smallIcon)
             .setContentTitle(routeText)
             .setContentText(expandedText)
             .setCategory(Notification.CATEGORY_NAVIGATION)
@@ -125,7 +126,7 @@ object LiveStatusReminder {
                 val progressStyle = Notification.ProgressStyle()
                     .addProgressSegment(Notification.ProgressStyle.Segment(100).setColor(accent))
                     .setProgress(progress)
-                    .setProgressTrackerIcon(Icon.createWithResource(context, R.drawable.ic_bus_tracker))
+                    .setProgressTrackerIcon(Icon.createWithResource(context, R.drawable.ic_nav_arrow_tracker))
                 builder.setStyle(progressStyle)
                 true
             }.getOrDefault(false)

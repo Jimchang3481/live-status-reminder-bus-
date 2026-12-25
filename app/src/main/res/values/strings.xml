@@ -49,7 +49,7 @@
     <string name="status_battery_opt_title">Battery Optimization Active</string>
     <string name="status_battery_opt_subtitle">Disable battery restriction to prevent background kill</string>
     <string name="status_ready_title">Listener Active</string>
-    <string name="status_ready_subtitle">Background guard and Live Updates ready</string>
+    <string name="status_ready_subtitle">Notification access and Live Updates ready</string>
     <string name="action_grant">Grant</string>
     <string name="action_allow">Allow</string>
     <string name="action_reconnect">Reconnect</string>
@@ -72,7 +72,6 @@
     <!-- Developer Tools -->
     <string name="section_dev_tools">Testing Tools</string>
     <string name="dev_try_title">Simulate Live Updates</string>
-    <string name="dev_try_subtitle">Test capsule formats, progress bar, and standby filters</string>
     <string name="mock_station_name">MRT Dayuan Station</string>
     <string name="dev_mock_approaching_title">Simulate Arriving Now</string>
     <string name="dev_mock_approaching_subtitle">Send a 0 min approaching Live Update</string>
@@ -98,6 +97,16 @@
     <string name="lang_en">English</string>
     <string name="lang_ja">日本語</string>
 
+    <string name="pref_live_icon_title">Live Update Left Icon</string>
+    <string name="icon_style_bus">Default Bus Icon</string>
+    <string name="icon_style_app">App Icon</string>
+    <string name="icon_style_custom">Custom Image</string>
+    <string name="pref_custom_icon_upload_title">Choose or Replace Custom Icon</string>
+    <string name="pref_custom_icon_upload_subtitle">PNG / WebP / JPG up to 2 MB (transparent PNG recommended; auto-resized to 96×96)</string>
+    <string name="custom_icon_import_success">Custom icon applied</string>
+    <string name="custom_icon_import_too_large">Image exceeds 2 MB limit. Please pick a smaller file.</string>
+    <string name="custom_icon_import_invalid">Could not decode image. Please use PNG, WebP, or JPG.</string>
+
     <string name="pref_capsule_style_title">Capsule Text Format</string>
     <string name="capsule_preview_label">Live Capsule Preview</string>
     <string name="style_minimal">Minimal (5040 · 7m)</string>
@@ -110,10 +119,10 @@
     <string name="pref_route_approaching_title">Show Route When Arriving</string>
     <string name="pref_route_approaching_subtitle">Include route number in arriving capsule text</string>
     <string name="pref_progress_bar_title">Countdown Progress Bar</string>
-    <string name="pref_progress_bar_subtitle">Show bus arrival progress bar in Live Updates (auto black/white icon for light/dark theme)</string>
+    <string name="pref_progress_bar_subtitle">Show bus arrival progress bar in Live Updates</string>
 
-    <!-- Settings: Permissions & Anti-Kill -->
-    <string name="section_notifications">Permissions &amp; Anti-Kill</string>
+    <!-- Settings: Permissions -->
+    <string name="section_notifications">Permissions</string>
     <string name="perm_listener_title">Notification Access</string>
     <string name="perm_listener_desc">Allows reading Bus+ arrival notifications and upgrading them into native Android 16 Live Updates.</string>
     <string name="perm_listener_btn">Open Notification Access →</string>
@@ -122,25 +131,20 @@
     <string name="perm_post_notif_desc">Required to display the bus countdown in the status bar and lock screen.</string>
     <string name="perm_post_notif_btn">Allow Notifications →</string>
 
-    <string name="perm_promoted_title">Live Updates (Android 16+)</string>
+    <string name="perm_promoted_title">Live Updates</string>
     <string name="perm_promoted_desc">Android 16+ requires Live Updates permission to pin the countdown pill in the status bar.</string>
     <string name="perm_promoted_btn">Open Notification Settings →</string>
 
-    <string name="perm_battery_title">Unrestricted Background (Anti-Kill)</string>
-    <string name="perm_battery_desc">Prevents Android and HyperOS from freezing or killing the listener after days of not taking the bus. Combined with automatic 6-hour health checks and boot recovery.</string>
+    <string name="perm_battery_title">Disable Battery Optimization</string>
+    <string name="perm_battery_desc">Prevents Android from freezing or killing the listener after days of not taking the bus.</string>
     <string name="perm_battery_btn">Disable Battery Restriction →</string>
 
-    <!-- Settings: Xiaomi / HyperOS -->
-    <string name="section_xiaomi">Xiaomi / HyperOS Background Guard</string>
-    <string name="xiaomi_card_title">Background Anti-Kill Setup</string>
-    <string name="xiaomi_card_intro">To keep Bus+ monitoring alive even after a week without riding:</string>
-    <string name="xiaomi_step_1">1. Enable Autostart in Security / Permissions for this app.</string>
-    <string name="xiaomi_step_2">2. Lock this app in Recents so clearing apps does not stop the listener.</string>
-    <string name="xiaomi_step_3">3. Set Battery Saver policy to No Restrictions.</string>
-    <string name="xiaomi_step_4">4. You can also add the \"Bus+ Sync\" Quick Settings tile for one-tap recovery anytime.</string>
-    <string name="action_xiaomi_autostart">Open Autostart Settings →</string>
-    <string name="action_xiaomi_battery">Open Battery Policy →</string>
-    <string name="action_app_system_settings">Open App System Settings →</string>
+    <!-- Settings: OEM Background -->
+    <string name="section_oem_background">Xiaomi, OPPO &amp; vivo Background Setup</string>
+    <string name="oem_card_title">Xiaomi, OPPO &amp; vivo Background Setup</string>
+    <string name="oem_card_desc">Enable background autostart and configure battery policy.</string>
+    <string name="action_oem_autostart">Open Autostart Settings →</string>
+    <string name="action_oem_battery">Open Battery Policy →</string>
 
     <!-- Settings: Diagnostics (Bug Report) -->
     <string name="section_diagnostics">Bug Report &amp; Diagnostics</string>
@@ -152,9 +156,9 @@
     <string name="dev_log_clear">Clear Log</string>
 
     <!-- Settings: Privacy & About -->
-    <string name="section_privacy">Privacy &amp; Architecture</string>
-    <string name="privacy_title">100% Offline, Zero Internet Permission</string>
-    <string name="privacy_body">This app parses Bus+ notifications locally on your device and turns them into native Android 16 Live Updates.\n\nIt declares zero network permissions and never transmits any personal data.</string>
+    <string name="section_privacy">How It Works &amp; Privacy</string>
+    <string name="privacy_title">Local Processing, No Network Access</string>
+    <string name="privacy_body">This app uses Android\'s notification listener to parse Bus+ notifications locally on your device and forward them as native Android 16 Live Updates.</string>
 
     <string name="section_about">About</string>
     <string name="about_version_title">Version</string>

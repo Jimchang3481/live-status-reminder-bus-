@@ -2,6 +2,7 @@ package com.github.jimchang3481.livestatus.bus
 
 import android.app.LocaleManager
 import android.content.Context
+import android.content.res.Configuration
 import android.os.LocaleList
 import androidx.core.content.edit
 import java.text.SimpleDateFormat
@@ -19,6 +20,17 @@ enum class CapsuleStyle(val prefValue: String) {
     companion object {
         fun fromPref(value: String?): CapsuleStyle =
             entries.firstOrNull { it.prefValue == value } ?: MINIMAL
+    }
+}
+
+enum class LiveIconStyle(val prefValue: String) {
+    BUS("bus"),
+    APP("app"),
+    CUSTOM("custom");
+
+    companion object {
+        fun fromPref(value: String?): LiveIconStyle =
+            entries.firstOrNull { it.prefValue == value } ?: BUS
     }
 }
 
@@ -49,12 +61,16 @@ object BusPreferences {
     const val THEME_PREFS_NAME = "app_theme_mode"
     const val KEY_THEME = "theme"
     const val KEY_CAPSULE_STYLE = "capsule_style"
+    const val KEY_LIVE_ICON_STYLE = "live_icon_style"
+    const val KEY_CUSTOM_ICON_VERSION = "custom_icon_version"
     const val KEY_SHOW_PROGRESS_BAR = "show_progress_bar"
     const val KEY_INCLUDE_ROUTE_APPROACHING = "include_route_when_approaching"
     const val KEY_DIAGNOSTIC_LOG_ENABLED = "diagnostic_log_enabled"
 
     private val LIVE_REFRESH_KEYS = setOf(
         KEY_CAPSULE_STYLE,
+        KEY_LIVE_ICON_STYLE,
+        KEY_CUSTOM_ICON_VERSION,
         KEY_SHOW_PROGRESS_BAR,
         KEY_INCLUDE_ROUTE_APPROACHING,
     )
@@ -69,6 +85,21 @@ object BusPreferences {
 
     fun setCapsuleStyle(context: Context, style: CapsuleStyle) {
         prefs(context).edit { putString(KEY_CAPSULE_STYLE, style.prefValue) }
+    }
+
+    fun getLiveIconStyle(context: Context): LiveIconStyle =
+        LiveIconStyle.fromPref(prefs(context).getString(KEY_LIVE_ICON_STYLE, LiveIconStyle.BUS.prefValue))
+
+    fun setLiveIconStyle(context: Context, style: LiveIconStyle) {
+        prefs(context).edit { putString(KEY_LIVE_ICON_STYLE, style.prefValue) }
+    }
+
+    fun getCustomIconVersion(context: Context): Int =
+        prefs(context).getInt(KEY_CUSTOM_ICON_VERSION, 0)
+
+    fun bumpCustomIconVersion(context: Context) {
+        val next = getCustomIconVersion(context) + 1
+        prefs(context).edit { putInt(KEY_CUSTOM_ICON_VERSION, next) }
     }
 
     fun isShowProgressBar(context: Context): Boolean =
@@ -111,6 +142,24 @@ object BusPreferences {
             }
             manager.applicationLocales = locales
         }
+    }
+
+    /**
+     * Creates a ConfigurationContext for instant zero-flicker Compose string lookup without
+     * recreating the Activity window.
+     */
+    fun createLocalizedContext(baseContext: Context, language: AppLanguage): Context {
+        val targetLocales = if (language == AppLanguage.SYSTEM) {
+            runCatching {
+                baseContext.getSystemService(LocaleManager::class.java).systemLocales
+            }.getOrNull()?.takeIf { !it.isEmpty } ?: LocaleList.getDefault()
+        } else {
+            LocaleList.forLanguageTags(language.tag)
+        }
+        val config = Configuration(baseContext.resources.configuration).apply {
+            setLocales(targetLocales)
+        }
+        return baseContext.createConfigurationContext(config)
     }
 }
 

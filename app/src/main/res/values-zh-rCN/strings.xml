@@ -45,11 +45,11 @@
     <string name="status_disconnected_title">监听服务后台断开</string>
     <string name="status_disconnected_subtitle">服务可能被系统回收，点击右侧一键重连</string>
     <string name="status_no_promoted_title">尚未开启实时动态权限</string>
-    <string name="status_no_promoted_subtitle">请在系统设置中允许实时动态 (Live Updates)</string>
+    <string name="status_no_promoted_subtitle">请在系统设置中允许实时动态</string>
     <string name="status_battery_opt_title">建议关闭省电限制</string>
     <string name="status_battery_opt_subtitle">避免多日未使用后被系统杀后台</string>
     <string name="status_ready_title">监听服务运行中</string>
-    <string name="status_ready_subtitle">通知读取、实时动态与防杀保护已就绪</string>
+    <string name="status_ready_subtitle">通知读取、实时动态已就绪</string>
     <string name="action_grant">授权</string>
     <string name="action_allow">允许</string>
     <string name="action_reconnect">重连</string>
@@ -72,7 +72,6 @@
     <!-- Developer Tools -->
     <string name="section_dev_tools">测试工具</string>
     <string name="dev_try_title">试用实时通知</string>
-    <string name="dev_try_subtitle">测试胶囊格式、倒计时进度条与排程过滤效果</string>
     <string name="mock_station_name">捷运大园站</string>
     <string name="dev_mock_approaching_title">模拟即将进站</string>
     <string name="dev_mock_approaching_subtitle">发送 0 分钟进站动态</string>
@@ -98,6 +97,16 @@
     <string name="lang_en">English</string>
     <string name="lang_ja">日本語</string>
 
+    <string name="pref_live_icon_title">实时动态左侧图标</string>
+    <string name="icon_style_bus">默认公交图标</string>
+    <string name="icon_style_app">App 图标</string>
+    <string name="icon_style_custom">自定义图案</string>
+    <string name="pref_custom_icon_upload_title">选择或更换自定义图案</string>
+    <string name="pref_custom_icon_upload_subtitle">支持 PNG / WebP / JPG（上限 2 MB），建议透明底图，系统自动缩放为 96×96</string>
+    <string name="custom_icon_import_success">已应用自定义图案</string>
+    <string name="custom_icon_import_too_large">图片超过 2 MB 上限，请选择较小的文件</string>
+    <string name="custom_icon_import_invalid">无法读取图片，请改用 PNG / WebP / JPG 格式</string>
+
     <string name="pref_capsule_style_title">实时动态文字格式</string>
     <string name="capsule_preview_label">胶囊实时预览</string>
     <string name="style_minimal">精简英文 (5040 · 7m)</string>
@@ -110,10 +119,10 @@
     <string name="pref_route_approaching_title">进站时显示路线编号</string>
     <string name="pref_route_approaching_subtitle">开启时显示如“5040 · 进站”，关闭时仅显示“即将进站”</string>
     <string name="pref_progress_bar_title">显示倒计时进度条</string>
-    <string name="pref_progress_bar_subtitle">在实时动态中显示进站进度条（浅色模式自动显示黑色图标、深色模式显示白色图标）</string>
+    <string name="pref_progress_bar_subtitle">在实时动态中显示进站进度条</string>
 
-    <!-- Settings: Permissions & Anti-Kill -->
-    <string name="section_notifications">权限与防杀后台</string>
+    <!-- Settings: Permissions -->
+    <string name="section_notifications">权限设置</string>
     <string name="perm_listener_title">读取状态通知</string>
     <string name="perm_listener_desc">允许 App 监听 Bus+ 的到站状态通知，提取预估时间并升级为 Android 16 原生实时动态。</string>
     <string name="perm_listener_btn">开启通知使用权 →</string>
@@ -122,25 +131,20 @@
     <string name="perm_post_notif_desc">让公交动态固定显示在状态栏胶囊与锁屏通知中，随时掌握进站时间。</string>
     <string name="perm_post_notif_btn">允许提醒通知 →</string>
 
-    <string name="perm_promoted_title">实时动态 (Live Updates)</string>
+    <string name="perm_promoted_title">实时动态</string>
     <string name="perm_promoted_desc">Android 16+ 需要允许“实时动态”权限，才能以状态栏胶囊形式常驻显示。</string>
     <string name="perm_promoted_btn">打开系统通知设置 →</string>
 
-    <string name="perm_battery_title">关闭电池优化（防杀后台必开）</string>
-    <string name="perm_battery_desc">避免多日未乘车时被系统省电策略或 HyperOS 冻结后台。配合内置开机自动重绑与每 6 小时轻量巡检，确保随时唤醒。</string>
+    <string name="perm_battery_title">关闭电池优化</string>
+    <string name="perm_battery_desc">避免多日未使用时被系统省电策略冻结后台。配合内置开机自动重绑与每 6 小时轻量巡检，确保随时唤醒。</string>
     <string name="perm_battery_btn">设为无省电限制 →</string>
 
-    <!-- Settings: Xiaomi / HyperOS -->
-    <string name="section_xiaomi">小米 / HyperOS 防杀后台设置</string>
-    <string name="xiaomi_card_title">后台常驻保护设置</string>
-    <string name="xiaomi_card_intro">若长期未打开 App 导致监听被回收，请确认以下设置：</string>
-    <string name="xiaomi_step_1">1. 允许“后台自启动”，重启或长期待机后仍可自动重连监听。</string>
-    <string name="xiaomi_step_2">2. 在最近任务中锁定本 App，避免一键清理时被关闭。</string>
-    <string name="xiaomi_step_3">3. 省电策略设为“无限制”。</string>
-    <string name="xiaomi_step_4">4. 可将“Bus+ 同步”磁贴添加到下拉控制中心，免开 App 一键重连同步。</string>
-    <string name="action_xiaomi_autostart">打开后台自启动设置 →</string>
-    <string name="action_xiaomi_battery">打开小米省电策略 →</string>
-    <string name="action_app_system_settings">打开 App 系统设置 →</string>
+    <!-- Settings: OEM Background -->
+    <string name="section_oem_background">小米、OPPO、vivo 后台启动设置</string>
+    <string name="oem_card_title">小米、OPPO、vivo 后台启动设置</string>
+    <string name="oem_card_desc">开启后台自启动设置，以及开启省电策略</string>
+    <string name="action_oem_autostart">打开后台自启动设置 →</string>
+    <string name="action_oem_battery">打开省电策略 →</string>
 
     <!-- Settings: Diagnostics (Bug Report) -->
     <string name="section_diagnostics">问题反馈与诊断</string>
@@ -153,8 +157,8 @@
 
     <!-- Settings: Privacy & About -->
     <string name="section_privacy">运行原理与隐私安全</string>
-    <string name="privacy_title">纯本地运行，无联网功能</string>
-    <string name="privacy_body">本工具仅通过系统通知监听服务，在本地实时解析 Bus+ 通知并转发为 Android 16 原生实时动态。\n\n本 App 未申请任何网络权限，完全离线运行，不会也无法上传你的任何数据。</string>
+    <string name="privacy_title">本地运行，无联网功能</string>
+    <string name="privacy_body">本工具仅通过系统通知监听服务，在本地实时解析 Bus+ 通知并转发为 Android 16 原生实时动态。</string>
 
     <string name="section_about">关于</string>
     <string name="about_version_title">版本</string>
