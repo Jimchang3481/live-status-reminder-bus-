@@ -1,14 +1,22 @@
 package com.github.jimchang3481.livestatus.bus.ui.home
 
+import android.Manifest
 import android.app.Activity
+import android.app.NotificationManager
+import android.content.ActivityNotFoundException
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
+import android.service.notification.NotificationListenerService
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -26,7 +34,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -48,6 +55,7 @@ import androidx.compose.material.icons.rounded.Vibration
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -62,10 +70,12 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.github.jimchang3481.livestatus.bus.BuildConfig
 import com.github.jimchang3481.livestatus.bus.LiveStatusNotificationListenerService
 import com.github.jimchang3481.livestatus.bus.LiveStatusReminder
 import com.github.jimchang3481.livestatus.bus.clearMockBusUpdate
@@ -76,11 +86,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        window.navigationBarColor = android.graphics.Color.TRANSPARENT
-        window.statusBarColor = android.graphics.Color.TRANSPARENT
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
-            window.isNavigationBarContrastEnforced = false
-        }
+        window.isNavigationBarContrastEnforced = false
+        LiveStatusReminder.createChannels(this)
         setContent {
             val prefs = getSharedPreferences("app_theme_mode", Context.MODE_PRIVATE)
             var themeMode by remember { mutableStateOf(prefs.getString("theme", "system") ?: "system") }
@@ -114,34 +121,67 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        // 解決 Android 系統在背景殺死 NotificationListenerService 導致後續無效的 Bug
-        val hasPermission = NotificationManagerCompat.getEnabledListenerPackages(this).contains(packageName)
-        if (hasPermission) {
-            try {
-                val componentName = android.content.ComponentName(this, LiveStatusNotificationListenerService::class.java)
-                val pm = packageManager
-                pm.setComponentEnabledSetting(
-                    componentName,
-                    android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-                    android.content.pm.PackageManager.DONT_KILL_APP
+        // 僅在已授權但監聽服務尚未連線時，透過官方 requestRebind 請求系統重新綁定，
+        // 避免每次回到 App 都停用/重啟元件而中斷正在運作的監聽服務。
+        if (isNotificationListenerGranted(this) && !LiveStatusNotificationListenerService.isListenerConnected) {
+            runCatching {
+                NotificationListenerService.requestRebind(
+                    ComponentName(this, LiveStatusNotificationListenerService::class.java),
                 )
-                pm.setComponentEnabledSetting(
-                    componentName,
-                    android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
-                    android.content.pm.PackageManager.DONT_KILL_APP
-                )
-            } catch (e: Exception) {
-                e.printStackTrace()
             }
         }
     }
+}
 
+private fun isNotificationListenerGranted(context: Context): Boolean {
+    val componentName = ComponentName(context, LiveStatusNotificationListenerService::class.java)
+    val manager = context.getSystemService(NotificationManager::class.java)
+    return runCatching {
+        manager.isNotificationListenerAccessGranted(componentName)
+    }.getOrElse {
+        NotificationManagerCompat.getEnabledListenerPackages(context).contains(context.packageName)
+    }
+}
+
+private fun canPostNotifications(context: Context): Boolean {
+    val runtimeGranted = ContextCompat.checkSelfPermission(
+        context,
+        Manifest.permission.POST_NOTIFICATIONS,
+    ) == PackageManager.PERMISSION_GRANTED
+    return runtimeGranted && NotificationManagerCompat.from(context).areNotificationsEnabled()
+}
+
+private fun openActivitySafely(context: Context, intent: Intent, fallback: Intent? = null) {
+    try {
+        context.startActivity(intent)
+    } catch (_: ActivityNotFoundException) {
+        if (fallback != null) {
+            runCatching { context.startActivity(fallback) }
+        }
+    }
+}
+
+private fun openAppDetailsSettings(context: Context) {
+    val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+        data = Uri.parse("package:${context.packageName}")
+    }
+    openActivitySafely(context, intent)
+}
+
+private fun openAppNotificationSettings(context: Context) {
+    val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+        putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+    }
+    val fallback = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+        data = Uri.parse("package:${context.packageName}")
+    }
+    openActivitySafely(context, intent, fallback)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MainScreen(themeMode: String, onThemeModeChange: (String) -> Unit) {
-    var selectedTab by remember { mutableIntStateOf(0) }
+    var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     val haptic = LocalHapticFeedback.current
     
     Scaffold(
@@ -434,21 +474,59 @@ fun ExpandablePermissionCard(
 fun HomeTab() {
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
-    var isListenerEnabled by remember { 
-        mutableStateOf(NotificationManagerCompat.getEnabledListenerPackages(context).contains(context.packageName))
+    var isListenerEnabled by remember { mutableStateOf(isNotificationListenerGranted(context)) }
+    var areNotificationsEnabled by remember { mutableStateOf(canPostNotifications(context)) }
+    var canPostPromoted by remember { mutableStateOf(LiveStatusReminder.canPostPromotedNotifications(context)) }
+
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) {
+        areNotificationsEnabled = canPostNotifications(context)
+        canPostPromoted = LiveStatusReminder.canPostPromotedNotifications(context)
     }
-    
+
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
-                isListenerEnabled = NotificationManagerCompat.getEnabledListenerPackages(context).contains(context.packageName)
+                isListenerEnabled = isNotificationListenerGranted(context)
+                areNotificationsEnabled = canPostNotifications(context)
+                canPostPromoted = LiveStatusReminder.canPostPromotedNotifications(context)
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
         }
+    }
+
+    val allReady = isListenerEnabled && areNotificationsEnabled && canPostPromoted
+    val statusContainerColor = when {
+        !isListenerEnabled || !areNotificationsEnabled -> Color(0xFFFFEBEE)
+        !canPostPromoted -> Color(0xFFFFF8E1)
+        else -> Color(0xFFE8F5E9)
+    }
+    val statusAccentColor = when {
+        !isListenerEnabled || !areNotificationsEnabled -> Color(0xFFF44336)
+        !canPostPromoted -> Color(0xFFF57C00)
+        else -> Color(0xFF4CAF50)
+    }
+    val statusTitleColor = when {
+        !isListenerEnabled || !areNotificationsEnabled -> Color(0xFFC62828)
+        !canPostPromoted -> Color(0xFFE65100)
+        else -> Color(0xFF2E7D32)
+    }
+    val statusTitle = when {
+        !isListenerEnabled -> "尚未授權通知讀取"
+        !areNotificationsEnabled -> "尚未允許顯示通知"
+        !canPostPromoted -> "尚未開啟即時動態權限"
+        else -> "監聽服務運作中"
+    }
+    val statusSubtitle = when {
+        !isListenerEnabled -> "點擊右側按鈕開啟通知存取權限"
+        !areNotificationsEnabled -> "開啟後才能顯示公車倒數動態"
+        !canPostPromoted -> "請於系統設定允許即時動態 (Live Updates)"
+        else -> "已授權讀取通知與即時動態"
     }
 
     Column(
@@ -461,9 +539,7 @@ fun HomeTab() {
         Card(
             modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
             shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = if (isListenerEnabled) Color(0xFFE8F5E9) else Color(0xFFFFEBEE)
-            )
+            colors = CardDefaults.cardColors(containerColor = statusContainerColor)
         ) {
             Row(
                 modifier = Modifier
@@ -474,43 +550,85 @@ fun HomeTab() {
                 Icon(
                     imageVector = Icons.Rounded.Android,
                     contentDescription = null,
-                    tint = if (isListenerEnabled) Color(0xFF4CAF50) else Color(0xFFF44336),
+                    tint = statusAccentColor,
                     modifier = Modifier.size(48.dp)
                 )
                 Spacer(modifier = Modifier.width(16.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = if (isListenerEnabled) "監聽服務運作中" else "尚未授權通知讀取",
+                        text = statusTitle,
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
-                        color = if (isListenerEnabled) Color(0xFF2E7D32) else Color(0xFFC62828)
+                        color = statusTitleColor
                     )
                     Text(
-                        text = if (isListenerEnabled) "已授權讀取通知" else "點擊右側按鈕開啟",
+                        text = statusSubtitle,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = if (isListenerEnabled) Color(0xFF4CAF50) else Color(0xFFF44336)
+                        color = statusAccentColor
                     )
                 }
-                
-                if (isListenerEnabled) {
-                    Icon(
-                        imageVector = Icons.Rounded.CheckCircle,
-                        contentDescription = "已授權",
-                        tint = Color(0xFF4CAF50),
-                        modifier = Modifier.size(32.dp)
-                    )
-                } else {
-                    Button(
-                        onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
-                        },
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.error,
-                            contentColor = MaterialTheme.colorScheme.onError
+
+                when {
+                    allReady -> {
+                        Icon(
+                            imageVector = Icons.Rounded.CheckCircle,
+                            contentDescription = "已授權",
+                            tint = Color(0xFF4CAF50),
+                            modifier = Modifier.size(32.dp)
                         )
-                    ) {
-                        Text("授權")
+                    }
+                    !isListenerEnabled -> {
+                        Button(
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                openActivitySafely(
+                                    context,
+                                    Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS),
+                                )
+                            },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.error,
+                                contentColor = MaterialTheme.colorScheme.onError
+                            )
+                        ) {
+                            Text("授權")
+                        }
+                    }
+                    !areNotificationsEnabled -> {
+                        Button(
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                val runtimeGranted = ContextCompat.checkSelfPermission(
+                                    context,
+                                    Manifest.permission.POST_NOTIFICATIONS,
+                                ) == PackageManager.PERMISSION_GRANTED
+                                if (!runtimeGranted) {
+                                    notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                } else {
+                                    openAppNotificationSettings(context)
+                                }
+                            },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.error,
+                                contentColor = MaterialTheme.colorScheme.onError
+                            )
+                        ) {
+                            Text("允許")
+                        }
+                    }
+                    else -> {
+                        Button(
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                openAppNotificationSettings(context)
+                            },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = Color(0xFFE65100),
+                                contentColor = Color.White
+                            )
+                        ) {
+                            Text("設定")
+                        }
                     }
                 }
             }
@@ -585,11 +703,21 @@ fun HomeTab() {
                         Button(
                             onClick = {
                                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                val intent = context.packageManager.getLaunchIntentForPackage(LiveStatusNotificationListenerService.BUSPLUS_PACKAGE)
+                                val intent = context.packageManager.getLaunchIntentForPackage(
+                                    LiveStatusNotificationListenerService.BUSPLUS_PACKAGE,
+                                )
                                 if (intent != null) {
-                                    context.startActivity(intent)
+                                    openActivitySafely(context, intent)
                                 } else {
-                                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=${LiveStatusNotificationListenerService.BUSPLUS_PACKAGE}")))
+                                    val pkg = LiveStatusNotificationListenerService.BUSPLUS_PACKAGE
+                                    openActivitySafely(
+                                        context,
+                                        Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$pkg")),
+                                        Intent(
+                                            Intent.ACTION_VIEW,
+                                            Uri.parse("https://play.google.com/store/apps/details?id=$pkg"),
+                                        ),
+                                    )
                                 }
                             },
                             modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
@@ -668,7 +796,11 @@ fun HomeTab() {
                             subtitle = "發送 0 分鐘進站動態",
                             onClick = {
                                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                LiveStatusReminder.sendMockBusUpdate(context, 0, true)
+                                if (!canPostNotifications(context)) {
+                                    notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                } else {
+                                    LiveStatusReminder.sendMockBusUpdate(context, 0, true)
+                                }
                             }
                         )
                         HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
@@ -678,7 +810,11 @@ fun HomeTab() {
                             subtitle = "發送 7 分鐘抵達動態",
                             onClick = {
                                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                LiveStatusReminder.sendMockBusUpdate(context, 7, false)
+                                if (!canPostNotifications(context)) {
+                                    notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                } else {
+                                    LiveStatusReminder.sendMockBusUpdate(context, 7, false)
+                                }
                             }
                         )
                         HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
@@ -703,26 +839,35 @@ fun SettingsTab(themeMode: String, onThemeModeChange: (String) -> Unit) {
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
     val lifecycleOwner = LocalLifecycleOwner.current
-    val prefs = context.getSharedPreferences("app_reminder_preferences", Context.MODE_PRIVATE)
+    val prefs = context.getSharedPreferences(LiveStatusReminder.PREFS_NAME, Context.MODE_PRIVATE)
     
-    var capsuleStyle by remember { mutableStateOf(prefs.getString("capsule_style", "minimal") ?: "minimal") }
-    var soundVibration by remember { mutableStateOf(prefs.getBoolean("notification_sound_vibration", false)) }
+    var capsuleStyle by remember {
+        mutableStateOf(prefs.getString(LiveStatusReminder.KEY_CAPSULE_STYLE, "minimal") ?: "minimal")
+    }
+    var soundVibration by remember {
+        mutableStateOf(prefs.getBoolean(LiveStatusReminder.KEY_SOUND_VIBRATION, false))
+    }
     
     var showThemeMenu by remember { mutableStateOf(false) }
     var showStyleMenu by remember { mutableStateOf(false) }
 
-    var isListenerEnabled by remember { 
-        mutableStateOf(NotificationManagerCompat.getEnabledListenerPackages(context).contains(context.packageName))
-    }
-    var areNotificationsEnabled by remember {
-        mutableStateOf(NotificationManagerCompat.from(context).areNotificationsEnabled())
+    var isListenerEnabled by remember { mutableStateOf(isNotificationListenerGranted(context)) }
+    var areNotificationsEnabled by remember { mutableStateOf(canPostNotifications(context)) }
+    var canPostPromoted by remember { mutableStateOf(LiveStatusReminder.canPostPromotedNotifications(context)) }
+
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) {
+        areNotificationsEnabled = canPostNotifications(context)
+        canPostPromoted = LiveStatusReminder.canPostPromotedNotifications(context)
     }
 
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
-                isListenerEnabled = NotificationManagerCompat.getEnabledListenerPackages(context).contains(context.packageName)
-                areNotificationsEnabled = NotificationManagerCompat.from(context).areNotificationsEnabled()
+                isListenerEnabled = isNotificationListenerGranted(context)
+                areNotificationsEnabled = canPostNotifications(context)
+                canPostPromoted = LiveStatusReminder.canPostPromotedNotifications(context)
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -818,7 +963,7 @@ fun SettingsTab(themeMode: String, onThemeModeChange: (String) -> Unit) {
                             onClick = { 
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 capsuleStyle = "minimal"
-                                prefs.edit().putString("capsule_style", "minimal").apply()
+                                prefs.edit().putString(LiveStatusReminder.KEY_CAPSULE_STYLE, "minimal").apply()
                                 showStyleMenu = false
                             }
                         )
@@ -827,7 +972,7 @@ fun SettingsTab(themeMode: String, onThemeModeChange: (String) -> Unit) {
                             onClick = { 
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 capsuleStyle = "chinese"
-                                prefs.edit().putString("capsule_style", "chinese").apply()
+                                prefs.edit().putString(LiveStatusReminder.KEY_CAPSULE_STYLE, "chinese").apply()
                                 showStyleMenu = false
                             }
                         )
@@ -836,7 +981,7 @@ fun SettingsTab(themeMode: String, onThemeModeChange: (String) -> Unit) {
                             onClick = { 
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 capsuleStyle = "full"
-                                prefs.edit().putString("capsule_style", "full").apply()
+                                prefs.edit().putString(LiveStatusReminder.KEY_CAPSULE_STYLE, "full").apply()
                                 showStyleMenu = false
                             }
                         )
@@ -854,7 +999,7 @@ fun SettingsTab(themeMode: String, onThemeModeChange: (String) -> Unit) {
             description = "允許 App 監聽 Bus+ 的到站狀態通知，用以提取公車預估時間並升級為 Android 16 即時動態 (Live Updates)。",
             buttonText = "開啟通知存取權限 →",
             onButtonClick = {
-                context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+                openActivitySafely(context, Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
             },
             haptic = haptic
         )
@@ -868,10 +1013,29 @@ fun SettingsTab(themeMode: String, onThemeModeChange: (String) -> Unit) {
             description = "讓公車動態固定顯示在狀態列膠囊與鎖定螢幕通知中，隨時掌握進站時間。",
             buttonText = "允許提醒通知 →",
             onButtonClick = {
-                val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
-                    putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                val runtimeGranted = ContextCompat.checkSelfPermission(
+                    context,
+                    Manifest.permission.POST_NOTIFICATIONS,
+                ) == PackageManager.PERMISSION_GRANTED
+                if (!runtimeGranted) {
+                    notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                } else {
+                    openAppNotificationSettings(context)
                 }
-                context.startActivity(intent)
+            },
+            haptic = haptic
+        )
+
+        ExpandablePermissionCard(
+            icon = Icons.Rounded.Smartphone,
+            title = "即時動態 (Live Updates)",
+            isGranted = canPostPromoted,
+            grantedText = "✓ 已開啟",
+            deniedText = "未開啟",
+            description = "Android 16+ 需要允許「即時動態 / 焦點通知」權限，才能將公車倒數以狀態列膠囊形式常駐顯示。",
+            buttonText = "開啟系統通知設定 →",
+            onButtonClick = {
+                openAppNotificationSettings(context)
             },
             haptic = haptic
         )
@@ -888,7 +1052,7 @@ fun SettingsTab(themeMode: String, onThemeModeChange: (String) -> Unit) {
                 onClick = {
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     soundVibration = !soundVibration
-                    prefs.edit().putBoolean("notification_sound_vibration", soundVibration).apply()
+                    prefs.edit().putBoolean(LiveStatusReminder.KEY_SOUND_VIBRATION, soundVibration).apply()
                 },
                 action = {
                     Switch(
@@ -896,7 +1060,7 @@ fun SettingsTab(themeMode: String, onThemeModeChange: (String) -> Unit) {
                         onCheckedChange = { 
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             soundVibration = it
-                            prefs.edit().putBoolean("notification_sound_vibration", it).apply()
+                            prefs.edit().putBoolean(LiveStatusReminder.KEY_SOUND_VIBRATION, it).apply()
                         }
                     )
                 }
@@ -944,10 +1108,7 @@ fun SettingsTab(themeMode: String, onThemeModeChange: (String) -> Unit) {
                 FilledTonalButton(
                     onClick = {
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                            data = Uri.parse("package:${context.packageName}")
-                        }
-                        context.startActivity(intent)
+                        openAppDetailsSettings(context)
                     },
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -999,7 +1160,7 @@ fun SettingsTab(themeMode: String, onThemeModeChange: (String) -> Unit) {
                 PreferenceItem(
                     icon = Icons.Rounded.Code,
                     title = "版本",
-                    subtitle = "1.1.1 (基於 Jimmy Huang (jimmy90109) MIT 開源專案精簡客製化)"
+                    subtitle = "${BuildConfig.VERSION_NAME} (基於 Jimmy Huang (jimmy90109) MIT 開源專案精簡客製化)"
                 )
                 
                 HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
@@ -1010,7 +1171,13 @@ fun SettingsTab(themeMode: String, onThemeModeChange: (String) -> Unit) {
                     subtitle = "瀏覽原始碼",
                     onClick = {
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/Jimchang3481/live-status-reminder-bus-")))
+                        openActivitySafely(
+                            context,
+                            Intent(
+                                Intent.ACTION_VIEW,
+                                Uri.parse("https://github.com/Jimchang3481/live-status-reminder-bus-"),
+                            ),
+                        )
                     },
                     action = {
                         Icon(

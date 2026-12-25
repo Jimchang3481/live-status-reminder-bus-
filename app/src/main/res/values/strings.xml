@@ -3,8 +3,4 @@
     <!-- App 桌面與系統名稱 -->
     <string name="app_name">Bus+ 即時動態</string>
     <string name="notification_app_name">Bus+ 即時動態</string>
-
-    <!-- 通知管道名稱 -->
-    <string name="bus_channel_name">公車倒數提醒</string>
-    <string name="bus_channel_description">用於在系統狀態列使用即時動態 (Live Updates) 常駐顯示 Bus+ 預估到站時間與進站提醒使用。</string>
 </resources>
