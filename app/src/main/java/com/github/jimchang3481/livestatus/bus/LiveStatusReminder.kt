@@ -6,6 +6,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.graphics.drawable.Icon
 import android.os.Bundle
 import com.github.jimchang3481.livestatus.bus.LiveStatusNotificationParser.BusEvent
 import com.github.jimchang3481.livestatus.bus.LiveStatusNotificationParser.BusUpdate
@@ -16,28 +17,27 @@ object LiveStatusReminder {
     private const val LEGACY_CHANNEL_ID = "live_status_bus"
     private const val NOTIFICATION_ID = 2001
     private const val EXTRA_REQUEST_PROMOTED_ONGOING = "android.requestPromotedOngoing"
-    internal const val PREFS_NAME = "app_reminder_preferences"
-    internal const val KEY_CAPSULE_STYLE = "capsule_style"
-    internal const val KEY_SOUND_VIBRATION = "notification_sound_vibration"
+    private const val COLOR_ON_THE_WAY = 0xFF06C167.toInt()
+    private const val COLOR_APPROACHING = 0xFFFF5722.toInt()
 
     fun createChannels(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java)
         val silentChannel = NotificationChannel(
             CHANNEL_ID_SILENT,
-            "公車動態（靜音）",
+            context.getString(R.string.channel_silent_name),
             NotificationManager.IMPORTANCE_DEFAULT,
         ).apply {
-            description = "於狀態列即時動態常駐顯示公車到站倒數（無音效震動）"
+            description = context.getString(R.string.channel_silent_desc)
             lockscreenVisibility = Notification.VISIBILITY_PUBLIC
             setSound(null, null)
             enableVibration(false)
         }
         val alertChannel = NotificationChannel(
             CHANNEL_ID_ALERT,
-            "公車動態（音效與震動）",
+            context.getString(R.string.channel_alert_name),
             NotificationManager.IMPORTANCE_HIGH,
         ).apply {
-            description = "於狀態列即時動態顯示公車到站倒數（啟用音效震動）"
+            description = context.getString(R.string.channel_alert_desc)
             lockscreenVisibility = Notification.VISIBILITY_PUBLIC
         }
         manager.createNotificationChannel(silentChannel)
@@ -50,7 +50,12 @@ object LiveStatusReminder {
             context.getSystemService(NotificationManager::class.java).canPostPromotedNotifications()
         }.getOrDefault(false)
 
-    fun showBusUpdate(context: Context, update: BusUpdate) {
+    fun showBusUpdate(
+        context: Context,
+        update: BusUpdate,
+        baselineMinutes: Int = 30,
+        forceAlert: Boolean = false,
+    ) {
         if (update.event == BusEvent.NONE) {
             clearBusUpdate(context)
             return
@@ -58,10 +63,20 @@ object LiveStatusReminder {
 
         createChannels(context)
 
-        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        val style = prefs.getString(KEY_CAPSULE_STYLE, "minimal") ?: "minimal"
-        val isSoundVibrationEnabled = prefs.getBoolean(KEY_SOUND_VIBRATION, false)
-        val channelId = if (isSoundVibrationEnabled) CHANNEL_ID_ALERT else CHANNEL_ID_SILENT
+        val style = BusPreferences.getCapsuleStyle(context)
+        val renderEngine = BusPreferences.getRenderEngine(context)
+        val alertMode = BusPreferences.getAlertMode(context)
+        val showProgressBar = BusPreferences.isShowProgressBar(context)
+        val hyperIslandFirstFloat = BusPreferences.isHyperIslandFirstFloat(context)
+        val includeRouteWhenApproaching = BusPreferences.isIncludeRouteWhenApproaching(context)
+
+        val isApproaching = update.event == BusEvent.APPROACHING
+        val shouldUseAlertChannel = when (alertMode) {
+            AlertMode.SILENT -> false
+            AlertMode.APPROACHING_ONLY -> isApproaching && forceAlert
+            AlertMode.ALWAYS -> true
+        }
+        val channelId = if (shouldUseAlertChannel) CHANNEL_ID_ALERT else CHANNEL_ID_SILENT
 
         val busIntent = context.packageManager
             .getLaunchIntentForPackage(LiveStatusNotificationListenerService.BUSPLUS_PACKAGE)
@@ -77,42 +92,76 @@ object LiveStatusReminder {
             )
         }
 
-        val routeText = update.route?.takeIf(String::isNotBlank) ?: "公車"
+        val routeText = update.route?.takeIf(String::isNotBlank)
+            ?: context.getString(R.string.notif_default_bus_label)
         val minutes = update.remainingMinutes
-        val capsuleText = formatCapsuleText(routeText, update.event, minutes, style)
+        val capsuleText = formatCapsuleText(
+            context = context,
+            routeText = routeText,
+            station = update.station,
+            event = update.event,
+            remainingMinutes = minutes,
+            style = style,
+            includeRouteWhenApproaching = includeRouteWhenApproaching,
+        )
 
         val expandedText = when {
-            update.event == BusEvent.APPROACHING && update.station != null ->
-                "即將抵達 ${update.station}"
-            update.event == BusEvent.APPROACHING ->
-                "即將抵達"
+            isApproaching && update.station != null ->
+                context.getString(R.string.notif_approaching_station, update.station)
+            isApproaching ->
+                context.getString(R.string.notif_approaching)
             minutes != null && update.station != null ->
-                "約 $minutes 分鐘抵達 ${update.station}"
+                context.getString(R.string.notif_eta_station, minutes, update.station)
             minutes != null ->
-                "約 $minutes 分鐘抵達"
+                context.getString(R.string.notif_eta, minutes)
             update.station != null ->
-                "往 ${update.station} 行駛中"
+                context.getString(R.string.notif_en_route_station, update.station)
             else ->
-                "公車行駛中"
+                context.getString(R.string.notif_en_route)
+        }
+
+        val progress = if (showProgressBar) {
+            calculateProgress(update.event, minutes, baselineMinutes)
+        } else {
+            null
         }
 
         val builder = Notification.Builder(context, channelId)
             .setSmallIcon(R.drawable.ic_bus_silhouette)
             .setContentTitle(routeText)
             .setContentText(expandedText)
-            .setStyle(Notification.BigTextStyle().bigText(expandedText))
             .setCategory(Notification.CATEGORY_NAVIGATION)
             .setOngoing(true)
-            .setOnlyAlertOnce(true)
+            .setOnlyAlertOnce(!forceAlert)
             .setVisibility(Notification.VISIBILITY_PUBLIC)
-            .setShortCriticalText(capsuleText)
-            .addExtras(Bundle().apply { putBoolean(EXTRA_REQUEST_PROMOTED_ONGOING, true) })
+
+        if (progress != null) {
+            val appliedProgressStyle = runCatching {
+                val accent = if (isApproaching) COLOR_APPROACHING else COLOR_ON_THE_WAY
+                val progressStyle = Notification.ProgressStyle()
+                    .addProgressSegment(Notification.ProgressStyle.Segment(100).setColor(accent))
+                    .setProgress(progress)
+                    .setProgressTrackerIcon(Icon.createWithResource(context, R.drawable.ic_bus_silhouette))
+                builder.setStyle(progressStyle)
+                true
+            }.getOrDefault(false)
+            if (!appliedProgressStyle) {
+                builder.setStyle(Notification.BigTextStyle().bigText(expandedText))
+            }
+        } else {
+            builder.setStyle(Notification.BigTextStyle().bigText(expandedText))
+        }
+
+        if (renderEngine != RenderEngine.HYPER_ISLAND) {
+            builder.setShortCriticalText(capsuleText)
+            builder.addExtras(Bundle().apply { putBoolean(EXTRA_REQUEST_PROMOTED_ONGOING, true) })
+        }
 
         if (pendingIntent != null) {
             builder.setContentIntent(pendingIntent)
             val openBusAction = Notification.Action.Builder(
-                android.graphics.drawable.Icon.createWithResource(context, R.drawable.ic_bus_silhouette),
-                "返回 Bus+",
+                Icon.createWithResource(context, R.drawable.ic_bus_silhouette),
+                context.getString(R.string.notif_action_return_busplus),
                 pendingIntent,
             ).build()
             builder.addAction(openBusAction)
@@ -120,36 +169,105 @@ object LiveStatusReminder {
 
         val payload = LiveStatusPayload(
             id = NOTIFICATION_ID,
-            appName = "公車到站提醒",
+            appName = context.getString(R.string.app_name),
             smallIconRes = R.drawable.ic_bus_silhouette,
             leftIconRes = R.drawable.ic_bus_silhouette,
             criticalText = capsuleText,
             title = routeText,
             contentText = expandedText,
+            progress = progress,
+            isApproaching = isApproaching,
             contentIntent = pendingIntent,
         )
 
-        XiaomiHyperIslandRenderer.apply(context, builder, payload)
+        XiaomiHyperIslandRenderer.apply(
+            context = context,
+            builder = builder,
+            payload = payload,
+            renderEngine = renderEngine,
+            enableFirstFloat = hyperIslandFirstFloat,
+        )
 
         context.getSystemService(NotificationManager::class.java)
             .notify(NOTIFICATION_ID, builder.build())
     }
 
-    internal fun formatCapsuleText(
+    fun formatCapsuleText(
+        context: Context,
         routeText: String,
+        station: String?,
         event: BusEvent,
         remainingMinutes: Int?,
-        style: String,
+        style: CapsuleStyle,
+        includeRouteWhenApproaching: Boolean = true,
+    ): String = formatCapsuleText(
+        routeText = routeText,
+        station = station,
+        event = event,
+        remainingMinutes = remainingMinutes,
+        style = style,
+        includeRouteWhenApproaching = includeRouteWhenApproaching,
+        approachingShortText = context.getString(R.string.capsule_approaching_short),
+        approachingFullText = context.getString(R.string.capsule_approaching_full),
+        minuteUnitLocal = context.getString(R.string.capsule_minute_unit_local),
+        arrivingSuffix = context.getString(R.string.capsule_arriving_suffix),
+        etaOnlyFormat = context.getString(R.string.capsule_eta_only_format),
+    )
+
+    internal fun formatCapsuleText(
+        routeText: String,
+        station: String?,
+        event: BusEvent,
+        remainingMinutes: Int?,
+        style: CapsuleStyle,
+        includeRouteWhenApproaching: Boolean = true,
+        approachingShortText: String = "進站",
+        approachingFullText: String = "即將進站",
+        minuteUnitLocal: String = "分",
+        arrivingSuffix: String = "分到站",
+        etaOnlyFormat: String = "剩 %d 分",
     ): String {
         if (event == BusEvent.APPROACHING) {
-            return "即將進站"
+            if (style == CapsuleStyle.ETA_ONLY || !includeRouteWhenApproaching) {
+                return approachingFullText
+            }
+            return when (style) {
+                CapsuleStyle.FULL -> "$routeText $approachingFullText"
+                CapsuleStyle.COMPACT -> "$routeText $approachingShortText"
+                CapsuleStyle.ROUTE_STATION -> {
+                    val shortStation = station?.take(5)
+                    if (shortStation != null) "$routeText $shortStation $approachingShortText"
+                    else "$routeText · $approachingShortText"
+                }
+                else -> "$routeText · $approachingShortText"
+            }
         }
+
         val minutes = remainingMinutes ?: return routeText.take(6)
         return when (style) {
-            "chinese" -> "$routeText · ${minutes}分"
-            "full" -> "$routeText ${minutes}分到站"
-            else -> "$routeText · ${minutes}m"
+            CapsuleStyle.MINIMAL -> "$routeText · ${minutes}m"
+            CapsuleStyle.CHINESE -> "$routeText · ${minutes}$minuteUnitLocal"
+            CapsuleStyle.FULL -> "$routeText ${minutes}$arrivingSuffix"
+            CapsuleStyle.COMPACT -> "$routeText ${minutes}m"
+            CapsuleStyle.ETA_ONLY -> String.format(java.util.Locale.ROOT, etaOnlyFormat, minutes)
+            CapsuleStyle.ROUTE_STATION -> {
+                val shortStation = station?.take(5)
+                if (shortStation != null) "$routeText $shortStation · ${minutes}m"
+                else "$routeText · ${minutes}m"
+            }
         }
+    }
+
+    internal fun calculateProgress(
+        event: BusEvent,
+        remainingMinutes: Int?,
+        baselineMinutes: Int = 30,
+    ): Int? {
+        if (event == BusEvent.APPROACHING) return 100
+        val minutes = remainingMinutes ?: return null
+        val safeBaseline = maxOf(baselineMinutes, minutes, 5)
+        val ratio = (safeBaseline - minutes).toFloat() / safeBaseline.toFloat()
+        return (ratio * 100f).toInt().coerceIn(5, 95)
     }
 
     fun clearBusUpdate(context: Context) {

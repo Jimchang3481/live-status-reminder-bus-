@@ -10,30 +10,34 @@ import io.github.d4viddf.hyperisland_kit.models.ImageTextInfoLeft
 import io.github.d4viddf.hyperisland_kit.models.ImageTextInfoRight
 import io.github.d4viddf.hyperisland_kit.models.PicInfo
 import io.github.d4viddf.hyperisland_kit.models.TextInfo
-
 import java.util.Locale
 
 object XiaomiHyperIslandRenderer {
     const val FOCUS_PARAM_EXTRA = "miui.focus.param"
     private const val ISLAND_TIMEOUT_MS = 15 * 60_000
+    private const val COLOR_ON_THE_WAY = "#06C167"
+    private const val COLOR_APPROACHING = "#FF5722"
 
     fun apply(
         context: Context,
         builder: Notification.Builder,
         payload: LiveStatusPayload,
-    ) {
-        if (!shouldRender(Build.MANUFACTURER, Build.BRAND)) return
+        renderEngine: RenderEngine = RenderEngine.AUTO,
+        enableFirstFloat: Boolean = true,
+    ): Boolean {
+        if (!shouldRender(renderEngine, Build.MANUFACTURER, Build.BRAND)) return false
 
-        runCatching {
+        return runCatching {
             val iconKey = "live_status_${payload.id}_icon"
+            val accentColor = if (payload.isApproaching) COLOR_APPROACHING else COLOR_ON_THE_WAY
             val islandBuilder = HyperIslandNotification.Builder(
                 context = context,
                 businessName = "live_status_${payload.id}",
                 ticker = payload.criticalText,
             )
                 .setLogEnabled(false)
-                .setEnableFloat(true)
-                .setIslandFirstFloat(true)
+                .setEnableFloat(enableFirstFloat || payload.isApproaching)
+                .setIslandFirstFloat(enableFirstFloat || payload.isApproaching)
                 .setShowNotification(true)
                 .setIslandConfig(timeout = ISLAND_TIMEOUT_MS, dismissible = true, expandedTimeMs = 5_000)
                 .addPicture(HyperPicture(iconKey, context, payload.leftIconRes))
@@ -42,7 +46,7 @@ object XiaomiHyperIslandRenderer {
                     left = ImageTextInfoLeft(
                         type = 1,
                         picInfo = PicInfo(type = 1, pic = iconKey),
-                        textInfo = TextInfo(title = payload.appName),
+                        textInfo = TextInfo(title = payload.title),
                     ),
                     right = ImageTextInfoRight(
                         type = 2,
@@ -57,7 +61,7 @@ object XiaomiHyperIslandRenderer {
                 )
 
             payload.progress?.let { progress ->
-                islandBuilder.setProgressBar(progress.coerceIn(0, 100), "#06C167")
+                islandBuilder.setProgressBar(progress.coerceIn(0, 100), accentColor)
             }
 
             builder.addExtras(islandBuilder.buildResourceBundle())
@@ -66,11 +70,24 @@ object XiaomiHyperIslandRenderer {
                     putString(FOCUS_PARAM_EXTRA, islandBuilder.buildJsonParam())
                 },
             )
-        }
+            true
+        }.getOrDefault(false)
+    }
+
+    fun isXiaomiDevice(): Boolean = shouldRender(RenderEngine.AUTO, Build.MANUFACTURER, Build.BRAND)
+
+    fun shouldRender(
+        renderEngine: RenderEngine,
+        manufacturer: String?,
+        brand: String?,
+    ): Boolean = when (renderEngine) {
+        RenderEngine.ANDROID_NATIVE -> false
+        RenderEngine.HYPER_ISLAND -> true
+        RenderEngine.AUTO -> isXiaomiFamily(manufacturer) || isXiaomiFamily(brand)
     }
 
     fun shouldRender(manufacturer: String?, brand: String?): Boolean =
-        isXiaomiFamily(manufacturer) || isXiaomiFamily(brand)
+        shouldRender(RenderEngine.AUTO, manufacturer, brand)
 
     private fun isXiaomiFamily(value: String?): Boolean {
         val normalized = value?.lowercase(Locale.ROOT)?.trim().orEmpty()

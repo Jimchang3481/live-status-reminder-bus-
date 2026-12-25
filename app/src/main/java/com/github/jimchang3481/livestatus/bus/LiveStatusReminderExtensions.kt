@@ -9,11 +9,29 @@ fun LiveStatusReminder.sendMockBusUpdate(context: Context, minutes: Int, isAppro
     val remainingMinutes = if (isApproaching) 0 else minutes
     val update = BusUpdate(
         event = event,
-        route = "5040",
-        station = "捷運大園站",
-        remainingMinutes = remainingMinutes
+        route = "5040A",
+        station = context.getString(R.string.mock_station_name),
+        remainingMinutes = remainingMinutes,
     )
-    showBusUpdate(context, update)
+    BusDiagnosticLog.record(
+        title = "${update.route} (${update.station})",
+        text = if (isApproaching) "Mock Approaching" else "Mock ${minutes}m",
+        outcome = "mock_shown",
+    )
+    showBusUpdate(
+        context = context,
+        update = update,
+        baselineMinutes = 15,
+        forceAlert = isApproaching,
+    )
+}
+
+fun LiveStatusReminder.testStandbyFilter(context: Context): String {
+    val sampleTitle = "5040A (捷運大園站站)"
+    val sampleText = "將於 5:07 PM ~ 5:37 PM 期間及公車到站 30 內發送通知"
+    val parsed = LiveStatusNotificationParser.parseBusWithReason(sampleTitle, sampleText)
+    BusDiagnosticLog.record(sampleTitle, sampleText, "filtered:${parsed.reason}")
+    return parsed.reason
 }
 
 fun LiveStatusReminder.clearMockBusUpdate(context: Context) {

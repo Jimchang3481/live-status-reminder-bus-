@@ -1,0 +1,176 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- App Name -->
+    <string name="app_name">Bus+ 即時動態</string>
+    <string name="notification_app_name">Bus+ 即時動態</string>
+
+    <!-- Navigation & Top Bar -->
+    <string name="nav_home">首頁</string>
+    <string name="nav_settings">設定</string>
+    <string name="badge_enabled">✓ 已開啟</string>
+    <string name="badge_disabled">未開啟</string>
+    <string name="badge_allowed">✓ 已允許</string>
+    <string name="badge_not_allowed">未允許</string>
+
+    <!-- Notification Channels & Content -->
+    <string name="channel_silent_name">公車動態（靜音）</string>
+    <string name="channel_silent_desc">於狀態列即時動態常駐顯示公車到站倒數（無音效震動）。</string>
+    <string name="channel_alert_name">公車動態（音效與震動）</string>
+    <string name="channel_alert_desc">於狀態列即時動態顯示公車到站倒數（啟用音效與震動）。</string>
+    <string name="notif_default_bus_label">公車</string>
+    <string name="notif_approaching">即將進站</string>
+    <string name="notif_approaching_station">即將抵達 %1$s</string>
+    <string name="notif_eta">約 %1$d 分鐘抵達</string>
+    <string name="notif_eta_station">約 %1$d 分鐘抵達 %2$s</string>
+    <string name="notif_en_route">公車行駛中</string>
+    <string name="notif_en_route_station">往 %1$s 行駛中</string>
+    <string name="notif_action_return_busplus">返回 Bus+</string>
+
+    <!-- Capsule Formatting -->
+    <string name="capsule_approaching_short">進站</string>
+    <string name="capsule_approaching_full">即將進站</string>
+    <string name="capsule_minute_unit_local">分</string>
+    <string name="capsule_arriving_suffix">分到站</string>
+    <string name="capsule_eta_only_format">剩 %d 分</string>
+
+    <!-- Quick Settings Tile -->
+    <string name="qs_tile_label">Bus+ 同步</string>
+    <string name="qs_tile_no_permission">未授權</string>
+    <string name="qs_tile_connected">已同步</string>
+    <string name="qs_tile_reconnecting">重連中</string>
+
+    <!-- Home Status Card -->
+    <string name="status_no_listener_title">尚未授權通知讀取</string>
+    <string name="status_no_listener_subtitle">點擊右側按鈕開啟通知存取權限</string>
+    <string name="status_no_notif_title">尚未允許顯示通知</string>
+    <string name="status_no_notif_subtitle">開啟後才能顯示公車倒數動態</string>
+    <string name="status_disconnected_title">監聽服務背景斷線</string>
+    <string name="status_disconnected_subtitle">服務可能被系統回收，點右側一鍵重連</string>
+    <string name="status_no_promoted_title">尚未開啟即時動態權限</string>
+    <string name="status_no_promoted_subtitle">請於系統設定允許即時動態 (Live Updates)</string>
+    <string name="status_battery_opt_title">建議關閉省電限制</string>
+    <string name="status_battery_opt_subtitle">避免多日未使用後被系統殺後台</string>
+    <string name="status_ready_title">監聽服務運作中</string>
+    <string name="status_ready_subtitle">通知存取、即時動態與防殺保護已就緒</string>
+    <string name="action_grant">授權</string>
+    <string name="action_allow">允許</string>
+    <string name="action_reconnect">重連</string>
+    <string name="action_settings">設定</string>
+    <string name="action_sync_now">一鍵重連並同步 Bus+ 通知</string>
+    <string name="sync_feedback_synced">已重新掃描並同步目前的 Bus+ 通知</string>
+    <string name="sync_feedback_rebind">已向系統發送重新綁定請求</string>
+    <string name="sync_feedback_no_perm">請先開啟「讀取狀態通知」權限</string>
+
+    <!-- Home Guide -->
+    <string name="section_guide">使用教學</string>
+    <string name="guide_title">Bus+ 上車提醒</string>
+    <string name="guide_subtitle">點擊展開詳細教學</string>
+    <string name="guide_step_1">1. 開啟 Bus+ App。</string>
+    <string name="guide_step_2">2. 找到您要搭的路線與站牌並點選。</string>
+    <string name="guide_step_3">3. 點擊「上車提醒」，進入「進階通知」。</string>
+    <string name="guide_step_4">4. 設定「30 分鐘內持續通知」（依個人搭乘時段自訂）。</string>
+    <string name="guide_step_5">5. 系統會自動過濾「將於…發送通知」等待訊息，公車開始倒數後即自動常駐膠囊！</string>
+    <string name="action_open_busplus">開啟 Bus+ App</string>
+
+    <!-- Developer Tools & Diagnostics -->
+    <string name="section_dev_tools">測試與診斷工具</string>
+    <string name="dev_try_title">試用即時通知</string>
+    <string name="dev_try_subtitle">測試膠囊格式、顯示引擎與過濾效果</string>
+    <string name="mock_station_name">捷運大園站</string>
+    <string name="dev_mock_approaching_title">模擬即將進站</string>
+    <string name="dev_mock_approaching_subtitle">發送 0 分鐘進站動態</string>
+    <string name="dev_mock_7m_title">模擬倒數 7 分鐘</string>
+    <string name="dev_mock_7m_subtitle">發送 7 分鐘抵達動態</string>
+    <string name="dev_mock_standby_title">測試排程等待通知過濾</string>
+    <string name="dev_mock_standby_subtitle">驗證「將於…發送通知」不會誤顯示 0 分鐘</string>
+    <string name="dev_mock_clear_title">模擬清除動態</string>
+    <string name="dev_mock_clear_subtitle">清除目前畫面上的即時動態</string>
+    <string name="dev_log_title">近期 Bus+ 解析紀錄</string>
+    <string name="dev_log_subtitle">檢視最近 15 筆收到的 Bus+ 通知（僅存於記憶體）</string>
+    <string name="dev_log_empty">尚未收到任何 Bus+ 通知紀錄。</string>
+    <string name="dev_log_clear">清除紀錄</string>
+    <string name="dev_standby_filtered_toast">已正確過濾（%1$s），不會誤顯示 0 分鐘</string>
+
+    <!-- Settings: Appearance & Language -->
+    <string name="section_appearance">外觀與語言</string>
+    <string name="pref_theme_title">主題模式</string>
+    <string name="theme_system">遵循系統</string>
+    <string name="theme_light">淺色模式</string>
+    <string name="theme_dark">深色模式</string>
+
+    <string name="pref_language_title">顯示語言</string>
+    <string name="lang_system">遵循系統</string>
+    <string name="lang_zh_tw">繁體中文</string>
+    <string name="lang_zh_cn">简体中文</string>
+    <string name="lang_en">English</string>
+    <string name="lang_ja">日本語</string>
+
+    <string name="pref_capsule_style_title">即時動態文字格式</string>
+    <string name="capsule_preview_label">膠囊即時預覽</string>
+    <string name="style_minimal">精簡英文 (5040 · 7m)</string>
+    <string name="style_chinese">精簡中文 (5040 · 7分)</string>
+    <string name="style_full">完整中文 (5040 7分到站)</string>
+    <string name="style_compact">極簡無點 (5040 7m)</string>
+    <string name="style_eta_only">僅剩餘時間 (剩 7 分)</string>
+    <string name="style_route_station">路線＋站牌 (5040 捷運大園 · 7m)</string>
+
+    <string name="pref_route_approaching_title">進站時顯示路線編號</string>
+    <string name="pref_route_approaching_subtitle">開啟時顯示如「5040 · 進站」，關閉時僅顯示「即將進站」</string>
+    <string name="pref_progress_bar_title">顯示倒數進度條</string>
+    <string name="pref_progress_bar_subtitle">於 Android 16 即時動態與小米超級島顯示進站進度條</string>
+
+    <!-- Settings: Display Engine -->
+    <string name="section_display_engine">顯示引擎與 API</string>
+    <string name="pref_render_engine_title">即時動態 API 模式</string>
+    <string name="engine_auto">自動偵測（小米雙軌 / 其他品牌走原生）</string>
+    <string name="engine_hyper_island">小米超級島 / 焦點通知 API 專用</string>
+    <string name="engine_android_native">純 Android 16 原生即時動態</string>
+    <string name="pref_hyper_float_title">超級島更新時自動浮出</string>
+    <string name="pref_hyper_float_subtitle">倒數更新時短暫展開焦點膠囊（進站時必定展開）</string>
+
+    <!-- Settings: Notifications & Permissions -->
+    <string name="section_notifications">權限、提醒與防殺後台</string>
+    <string name="perm_listener_title">讀取狀態通知</string>
+    <string name="perm_listener_desc">允許 App 監聽 Bus+ 的到站狀態通知，用以提取公車預估時間並升級為即時動態。</string>
+    <string name="perm_listener_btn">開啟通知存取權限 →</string>
+
+    <string name="perm_post_notif_title">顯示即時通知</string>
+    <string name="perm_post_notif_desc">讓公車動態固定顯示在狀態列膠囊與鎖定螢幕通知中，隨時掌握進站時間。</string>
+    <string name="perm_post_notif_btn">允許提醒通知 →</string>
+
+    <string name="perm_promoted_title">即時動態 (Live Updates)</string>
+    <string name="perm_promoted_desc">Android 16+ 需要允許「即時動態 / 焦點通知」權限，才能將公車倒數以狀態列膠囊形式常駐顯示。</string>
+    <string name="perm_promoted_btn">開啟系統通知設定 →</string>
+
+    <string name="perm_battery_title">關閉電池最佳化（防殺後台必開）</string>
+    <string name="perm_battery_desc">避免一週沒搭公車時被 Android 省電分級或 HyperOS 凍結後台。搭配內建開機自動重綁與每 6 小時輕量保活巡檢，確保隨時可正常喚醒。</string>
+    <string name="perm_battery_btn">設為無省電限制 →</string>
+
+    <string name="pref_alert_mode_title">通知音效與震動模式</string>
+    <string name="alert_silent">全程靜音（無音效與震動）</string>
+    <string name="alert_approaching_only">僅進站時提醒一次（推薦）</string>
+    <string name="alert_always">一律使用提醒頻道</string>
+
+    <!-- Settings: Xiaomi / HyperOS -->
+    <string name="section_xiaomi">小米 / HyperOS 防殺後台設定</string>
+    <string name="xiaomi_card_title">背景常駐與超級島設定</string>
+    <string name="xiaomi_card_intro">若長期未開 App 導致監聽被回收，請確認以下設定：</string>
+    <string name="xiaomi_step_1">1. 允許「背景自啟動」，重開機或長期待機後仍可自動掛回監聽。</string>
+    <string name="xiaomi_step_2">2. 在最近使用的 App 鎖定本 App，避免一鍵清理時被連帶關閉。</string>
+    <string name="xiaomi_step_3">3. 省電策略設為「無限制」。</string>
+    <string name="xiaomi_step_4">4. 可將「Bus+ 同步」快捷鍵加進下拉控制中心，萬一斷線免開 App 一鍵喚醒。</string>
+    <string name="action_xiaomi_autostart">開啟背景自啟動設定 →</string>
+    <string name="action_xiaomi_battery">開啟小米省電策略 →</string>
+    <string name="action_app_system_settings">開啟 App 系統設定 →</string>
+
+    <!-- Settings: Privacy & About -->
+    <string name="section_privacy">運作原理與隱私安全</string>
+    <string name="privacy_title">純本機運行，無連網功能</string>
+    <string name="privacy_body">本工具僅透過系統通知監聽服務，在手機端即時解析 Bus+ 的通知並轉發為 Android 16 即時動態或小米超級島。\n\n本 App 連網路權限都沒開，完全在裝置端運作，不會也不能上傳你的任何資料，請安心使用。</string>
+
+    <string name="section_about">關於</string>
+    <string name="about_version_title">版本</string>
+    <string name="about_version_subtitle">%1$s (基於 Jimmy Huang (jimmy90109) MIT 開源專案精簡客製化)</string>
+    <string name="about_github_title">GitHub</string>
+    <string name="about_github_subtitle">瀏覽原始碼</string>
+</resources>

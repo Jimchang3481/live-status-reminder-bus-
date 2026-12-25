@@ -12,5 +12,6 @@ data class LiveStatusPayload(
     val title: String,
     val contentText: String,
     val progress: Int? = null,
+    val isApproaching: Boolean = false,
     val contentIntent: PendingIntent? = null,
 )

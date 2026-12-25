@@ -34,8 +34,8 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         minSdk = 36
         targetSdk = 37
-        versionCode = 2609132
-        versionName = "1.2.0"
+        versionCode = 2609200
+        versionName = "2.0.0"
 
         ndk {
             debugSymbolLevel = "SYMBOL_TABLE"
