@@ -97,10 +97,6 @@
     <string name="lang_en">English</string>
     <string name="lang_ja">日本語</string>
 
-    <string name="pref_live_icon_title">实时动态左侧图标</string>
-    <string name="icon_style_bus">默认公交图标</string>
-    <string name="icon_style_app">App 图标</string>
-
     <string name="pref_capsule_style_title">实时动态文字格式</string>
     <string name="capsule_preview_label">胶囊实时预览</string>
     <string name="style_minimal">精简英文 (5040 · 7m)</string>

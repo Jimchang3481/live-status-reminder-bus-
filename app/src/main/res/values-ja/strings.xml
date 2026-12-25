@@ -97,10 +97,6 @@
     <string name="lang_en">English</string>
     <string name="lang_ja">日本語</string>
 
-    <string name="pref_live_icon_title">ライブ更新の左アイコン</string>
-    <string name="icon_style_bus">デフォルトのバスアイコン</string>
-    <string name="icon_style_app">アプリアイコン</string>
-
     <string name="pref_capsule_style_title">カプセル表示形式</string>
     <string name="capsule_preview_label">カプセルプレビュー</string>
     <string name="style_minimal">シンプル英語 (5040 · 7m)</string>

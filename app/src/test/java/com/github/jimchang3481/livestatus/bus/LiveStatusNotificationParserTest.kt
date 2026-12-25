@@ -255,11 +255,4 @@ class LiveStatusNotificationParserTest {
         assertEquals(AppLanguage.JA, AppLanguage.fromTag("ja-JP"))
         assertEquals(AppLanguage.SYSTEM, AppLanguage.fromTag(""))
     }
-
-    @Test
-    fun liveIconStyle_fromPref() {
-        assertEquals(LiveIconStyle.BUS, LiveIconStyle.fromPref(null))
-        assertEquals(LiveIconStyle.APP, LiveIconStyle.fromPref("app"))
-        assertEquals(LiveIconStyle.BUS, LiveIconStyle.fromPref("custom"))
-    }
 }

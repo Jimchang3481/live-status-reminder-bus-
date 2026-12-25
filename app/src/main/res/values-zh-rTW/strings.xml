@@ -97,10 +97,6 @@
     <string name="lang_en">English</string>
     <string name="lang_ja">日本語</string>
 
-    <string name="pref_live_icon_title">即時動態左側圖示</string>
-    <string name="icon_style_bus">原本的公車圖示</string>
-    <string name="icon_style_app">App 圖示</string>
-
     <string name="pref_capsule_style_title">即時動態文字格式</string>
     <string name="capsule_preview_label">膠囊即時預覽</string>
     <string name="style_minimal">精簡英文 (5040 · 7m)</string>

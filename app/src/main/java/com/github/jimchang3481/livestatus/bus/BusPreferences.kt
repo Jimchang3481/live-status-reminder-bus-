@@ -23,16 +23,6 @@ enum class CapsuleStyle(val prefValue: String) {
     }
 }
 
-enum class LiveIconStyle(val prefValue: String) {
-    BUS("bus"),
-    APP("app");
-
-    companion object {
-        fun fromPref(value: String?): LiveIconStyle =
-            entries.firstOrNull { it.prefValue == value } ?: BUS
-    }
-}
-
 enum class AppLanguage(val tag: String) {
     SYSTEM(""),
     ZH_TW("zh-TW"),
@@ -60,14 +50,12 @@ object BusPreferences {
     const val THEME_PREFS_NAME = "app_theme_mode"
     const val KEY_THEME = "theme"
     const val KEY_CAPSULE_STYLE = "capsule_style"
-    const val KEY_LIVE_ICON_STYLE = "live_icon_style"
     const val KEY_SHOW_PROGRESS_BAR = "show_progress_bar"
     const val KEY_INCLUDE_ROUTE_APPROACHING = "include_route_when_approaching"
     const val KEY_DIAGNOSTIC_LOG_ENABLED = "diagnostic_log_enabled"
 
     private val LIVE_REFRESH_KEYS = setOf(
         KEY_CAPSULE_STYLE,
-        KEY_LIVE_ICON_STYLE,
         KEY_SHOW_PROGRESS_BAR,
         KEY_INCLUDE_ROUTE_APPROACHING,
     )
@@ -82,13 +70,6 @@ object BusPreferences {
 
     fun setCapsuleStyle(context: Context, style: CapsuleStyle) {
         prefs(context).edit { putString(KEY_CAPSULE_STYLE, style.prefValue) }
-    }
-
-    fun getLiveIconStyle(context: Context): LiveIconStyle =
-        LiveIconStyle.fromPref(prefs(context).getString(KEY_LIVE_ICON_STYLE, LiveIconStyle.BUS.prefValue))
-
-    fun setLiveIconStyle(context: Context, style: LiveIconStyle) {
-        prefs(context).edit { putString(KEY_LIVE_ICON_STYLE, style.prefValue) }
     }
 
     fun isShowProgressBar(context: Context): Boolean =

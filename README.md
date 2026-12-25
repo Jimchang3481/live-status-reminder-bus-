@@ -11,8 +11,6 @@
 - **Android 16+ 原生即時動態**
   - 使用系統原生 `setShortCriticalText`、`android.requestPromotedOngoing` 與 `Notification.ProgressStyle`。
   - 通知頻道全程靜音，音效與震動提醒交由 Bus+ 自行處理，不重複打擾。
-- **可切換即時動態左側圖示**
-  - 支援在設定頁自由選擇狀態列左側顯示：**原本的公車圖示**或 **App 圖示（透明單色剪影）**。
 - **Google Maps 同款導航箭頭進度條**
   - 展開後的倒數進度條採用 Google Maps 同款導航箭頭，並自動依系統深淺色主題切換黑/白圖示，進站時進度條自動轉為橘紅色高亮提示（可於設定自由開關）。
 - **6 種膠囊文字格式 ＋ 即時預覽**

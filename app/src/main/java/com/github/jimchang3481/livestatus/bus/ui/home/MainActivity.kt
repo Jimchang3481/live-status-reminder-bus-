@@ -51,7 +51,6 @@ import androidx.compose.material.icons.rounded.ColorLens
 import androidx.compose.material.icons.rounded.DirectionsBus
 import androidx.compose.material.icons.rounded.FontDownload
 import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.LinearScale
 import androidx.compose.material.icons.rounded.Notifications
@@ -97,7 +96,6 @@ import com.github.jimchang3481.livestatus.bus.BusDiagnosticLog
 import com.github.jimchang3481.livestatus.bus.BusPreferences
 import com.github.jimchang3481.livestatus.bus.CapsuleStyle
 import com.github.jimchang3481.livestatus.bus.ListenerHealthManager
-import com.github.jimchang3481.livestatus.bus.LiveIconStyle
 import com.github.jimchang3481.livestatus.bus.LiveStatusNotificationListenerService
 import com.github.jimchang3481.livestatus.bus.LiveStatusNotificationParser.BusEvent
 import com.github.jimchang3481.livestatus.bus.LiveStatusReminder
@@ -1159,7 +1157,6 @@ fun HomeTab(
 @Composable
 private fun CapsulePreviewBanner(
     capsuleStyle: CapsuleStyle,
-    liveIconStyle: LiveIconStyle,
     includeRouteWhenApproaching: Boolean,
 ) {
     val localizedContext = LocalLocalizedContext.current
@@ -1202,12 +1199,10 @@ private fun CapsulePreviewBanner(
             CapsuleChipPreview(
                 text = countdownPreview,
                 accentColor = Color(0xFF06C167),
-                liveIconStyle = liveIconStyle,
             )
             CapsuleChipPreview(
                 text = approachingPreview,
                 accentColor = Color(0xFFFF5722),
-                liveIconStyle = liveIconStyle,
             )
         }
     }
@@ -1217,7 +1212,6 @@ private fun CapsulePreviewBanner(
 private fun CapsuleChipPreview(
     text: String,
     accentColor: Color,
-    liveIconStyle: LiveIconStyle,
 ) {
     Surface(
         shape = RoundedCornerShape(999.dp),
@@ -1227,12 +1221,8 @@ private fun CapsuleChipPreview(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            val iconRes = when (liveIconStyle) {
-                LiveIconStyle.APP -> R.drawable.ic_app_status_icon
-                LiveIconStyle.BUS -> R.drawable.ic_bus_silhouette
-            }
             Icon(
-                painter = painterResource(iconRes),
+                painter = painterResource(R.drawable.ic_bus_silhouette),
                 contentDescription = null,
                 tint = accentColor,
                 modifier = Modifier.size(16.dp),
@@ -1264,7 +1254,6 @@ fun SettingsTab(
     val lifecycleOwner = LocalLifecycleOwner.current
 
     var capsuleStyle by remember { mutableStateOf(BusPreferences.getCapsuleStyle(context)) }
-    var liveIconStyle by remember { mutableStateOf(BusPreferences.getLiveIconStyle(context)) }
     var showProgressBar by remember { mutableStateOf(BusPreferences.isShowProgressBar(context)) }
     var includeRouteWhenApproaching by remember {
         mutableStateOf(BusPreferences.isIncludeRouteWhenApproaching(context))
@@ -1275,7 +1264,6 @@ fun SettingsTab(
     var showThemeMenu by remember { mutableStateOf(false) }
     var showLanguageMenu by remember { mutableStateOf(false) }
     var showStyleMenu by remember { mutableStateOf(false) }
-    var showIconMenu by remember { mutableStateOf(false) }
 
     var isListenerEnabled by remember { mutableStateOf(ListenerHealthManager.isNotificationListenerGranted(context)) }
     var areNotificationsEnabled by remember { mutableStateOf(canPostNotifications(context)) }
@@ -1406,38 +1394,6 @@ fun SettingsTab(
 
                 HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
 
-                // Live Update Left Icon Selector
-                Box {
-                    PreferenceItem(
-                        icon = Icons.Rounded.Image,
-                        title = t(R.string.pref_live_icon_title),
-                        subtitle = liveIconStyleLabel(liveIconStyle),
-                        onClick = {
-                            showIconMenu = true
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        },
-                    )
-
-                    DropdownMenu(
-                        expanded = showIconMenu,
-                        onDismissRequest = { showIconMenu = false },
-                    ) {
-                        LiveIconStyle.entries.forEach { style ->
-                            DropdownMenuItem(
-                                text = { Text(liveIconStyleLabel(style)) },
-                                onClick = {
-                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    showIconMenu = false
-                                    liveIconStyle = style
-                                    BusPreferences.setLiveIconStyle(context, style)
-                                },
-                            )
-                        }
-                    }
-                }
-
-                HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
-
                 // Capsule Text Format (6 styles)
                 Box {
                     PreferenceItem(
@@ -1470,7 +1426,6 @@ fun SettingsTab(
 
                 CapsulePreviewBanner(
                     capsuleStyle = capsuleStyle,
-                    liveIconStyle = liveIconStyle,
                     includeRouteWhenApproaching = includeRouteWhenApproaching,
                 )
 
@@ -1860,10 +1815,4 @@ private fun capsuleStyleLabel(style: CapsuleStyle): String = when (style) {
     CapsuleStyle.COMPACT -> t(R.string.style_compact)
     CapsuleStyle.ETA_ONLY -> t(R.string.style_eta_only)
     CapsuleStyle.ROUTE_STATION -> t(R.string.style_route_station)
-}
-
-@Composable
-private fun liveIconStyleLabel(style: LiveIconStyle): String = when (style) {
-    LiveIconStyle.BUS -> t(R.string.icon_style_bus)
-    LiveIconStyle.APP -> t(R.string.icon_style_app)
 }
