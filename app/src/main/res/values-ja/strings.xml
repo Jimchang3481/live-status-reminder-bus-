@@ -13,10 +13,8 @@
     <string name="badge_not_allowed">未許可</string>
 
     <!-- Notification Channels & Content -->
-    <string name="channel_silent_name">バス到着状況（サイレント）</string>
-    <string name="channel_silent_desc">音やバイブなしでステータスバーに到着カウントダウンを表示します。</string>
-    <string name="channel_alert_name">バス到着状況（通知音・バイブ）</string>
-    <string name="channel_alert_desc">通知音とバイブ付きで到着カウントダウンを表示します。</string>
+    <string name="channel_silent_name">バスライブ更新</string>
+    <string name="channel_silent_desc">音やバイブなしでステータスバーに到着カウントダウンを表示します（通知音・バイブは Bus+ 側で処理されます）。</string>
     <string name="notif_default_bus_label">バス</string>
     <string name="notif_approaching">まもなく到着</string>
     <string name="notif_approaching_station">まもなく %1$s に到着</string>
@@ -56,10 +54,9 @@
     <string name="action_allow">許可</string>
     <string name="action_reconnect">再接続</string>
     <string name="action_settings">設定</string>
-    <string name="action_sync_now">Bus+ 通知を今すぐ再接続・同期</string>
+    <string name="action_sync_now">Bus+ 通知を再同期</string>
     <string name="sync_feedback_synced">有効な Bus+ 通知を再同期しました</string>
     <string name="sync_feedback_rebind">システムへ再バインドを要求しました</string>
-    <string name="sync_feedback_no_perm">先に通知アクセスを許可してください</string>
 
     <!-- Home Guide -->
     <string name="section_guide">使い方</string>
@@ -72,10 +69,10 @@
     <string name="guide_step_5">5. 待機通知は自動で除外され、到着カウントダウン開始時にカプセル表示されます！</string>
     <string name="action_open_busplus">Bus+ アプリを開く</string>
 
-    <!-- Developer Tools & Diagnostics -->
-    <string name="section_dev_tools">テストと診断</string>
+    <!-- Developer Tools -->
+    <string name="section_dev_tools">テストツール</string>
     <string name="dev_try_title">ライブ通知テスト</string>
-    <string name="dev_try_subtitle">カプセル形式・表示エンジン・フィルターを確認</string>
+    <string name="dev_try_subtitle">カプセル形式・進捗バー・フィルターを確認</string>
     <string name="mock_station_name">MRT大園駅</string>
     <string name="dev_mock_approaching_title">まもなく到着をテスト</string>
     <string name="dev_mock_approaching_subtitle">0分接近ライブ通知を送信</string>
@@ -85,21 +82,17 @@
     <string name="dev_mock_standby_subtitle">スケジュール待機通知が誤って0分表示されないことを確認</string>
     <string name="dev_mock_clear_title">ライブ通知を消去</string>
     <string name="dev_mock_clear_subtitle">表示中のライブ通知をクリアします</string>
-    <string name="dev_log_title">最近の Bus+ 解析ログ</string>
-    <string name="dev_log_subtitle">直近15件の受信通知を確認（メモリ内のみ保存）</string>
-    <string name="dev_log_empty">まだ Bus+ 通知の記録はありません。</string>
-    <string name="dev_log_clear">ログを消去</string>
     <string name="dev_standby_filtered_toast">正常に除外されました（%1$s）</string>
 
     <!-- Settings: Appearance & Language -->
     <string name="section_appearance">外観と言語</string>
     <string name="pref_theme_title">テーマ</string>
-    <string name="theme_system">システムに従う</string>
+    <string name="theme_system">システムデフォルト</string>
     <string name="theme_light">ライト</string>
     <string name="theme_dark">ダーク</string>
 
     <string name="pref_language_title">表示言語</string>
-    <string name="lang_system">システムに従う</string>
+    <string name="lang_system">システムデフォルト</string>
     <string name="lang_zh_tw">繁體中文</string>
     <string name="lang_zh_cn">简体中文</string>
     <string name="lang_en">English</string>
@@ -117,21 +110,12 @@
     <string name="pref_route_approaching_title">接近時に路線番号を表示</string>
     <string name="pref_route_approaching_subtitle">接近カプセルに路線番号を含めます</string>
     <string name="pref_progress_bar_title">カウントダウン進捗バー</string>
-    <string name="pref_progress_bar_subtitle">Android 16 ライブ更新と HyperIsland に進捗バーを表示</string>
+    <string name="pref_progress_bar_subtitle">ライブ更新に進捗バーを表示（ライトでは黒、ダークでは白アイコンを自動適用）</string>
 
-    <!-- Settings: Display Engine -->
-    <string name="section_display_engine">表示エンジン・API</string>
-    <string name="pref_render_engine_title">ライブ更新 API モード</string>
-    <string name="engine_auto">自動判定（Xiaomi デュアル / 他機種ネイティブ）</string>
-    <string name="engine_hyper_island">Xiaomi HyperIsland / Focus API 専用</string>
-    <string name="engine_android_native">Android 16 ネイティブ ライブ更新専用</string>
-    <string name="pref_hyper_float_title">HyperIsland 更新時に展開</string>
-    <string name="pref_hyper_float_subtitle">更新時に一時的にバナーを展開（接近時は常に展開）</string>
-
-    <!-- Settings: Notifications & Permissions -->
-    <string name="section_notifications">権限・通知・バックグラウンド保護</string>
+    <!-- Settings: Permissions & Anti-Kill -->
+    <string name="section_notifications">権限とバックグラウンド保護</string>
     <string name="perm_listener_title">通知アクセス</string>
-    <string name="perm_listener_desc">Bus+ の到着通知を読み取り、ライブ更新へ変換するために必要です。</string>
+    <string name="perm_listener_desc">Bus+ の到着通知を読み取り、Android 16 ネイティブ ライブ更新へ変換するために必要です。</string>
     <string name="perm_listener_btn">通知アクセスを開く →</string>
 
     <string name="perm_post_notif_title">通知の表示</string>
@@ -146,14 +130,9 @@
     <string name="perm_battery_desc">長期間利用しない場合でも OS や HyperOS に監視サービスが終了されるのを防ぎます。6時間ごとの自動ヘルスチェックと再起動時の自動復旧にも対応しています。</string>
     <string name="perm_battery_btn">バッテリー制限を解除 →</string>
 
-    <string name="pref_alert_mode_title">通知音とバイブ設定</string>
-    <string name="alert_silent">常にサイレント</string>
-    <string name="alert_approaching_only">接近時のみ1回通知（おすすめ）</string>
-    <string name="alert_always">常に通知チャンネルを使用</string>
-
     <!-- Settings: Xiaomi / HyperOS -->
     <string name="section_xiaomi">Xiaomi / HyperOS バックグラウンド保護</string>
-    <string name="xiaomi_card_title">常駐とスーパーアイランド設定</string>
+    <string name="xiaomi_card_title">常駐保護設定</string>
     <string name="xiaomi_card_intro">数日ぶりに乗車しても確実に動作させるため以下を確認してください：</string>
     <string name="xiaomi_step_1">1. バックグラウンド自動起動を許可してください。</string>
     <string name="xiaomi_step_2">2. 履歴画面でこのアプリをロックしてください。</string>
@@ -163,10 +142,19 @@
     <string name="action_xiaomi_battery">バッテリー制限設定を開く →</string>
     <string name="action_app_system_settings">アプリ情報を開く →</string>
 
+    <!-- Settings: Diagnostics (Bug Report) -->
+    <string name="section_diagnostics">不具合報告と診断</string>
+    <string name="pref_diag_log_title">開発者解析ログ</string>
+    <string name="pref_diag_log_subtitle">解析の不具合を報告する時のみオンにしてください（直近15件をメモリ保存）</string>
+    <string name="dev_log_empty">まだ Bus+ 通知の記録はありません。</string>
+    <string name="dev_log_copy">ログをコピー</string>
+    <string name="dev_log_copied">解析ログをクリップボードにコピーしました</string>
+    <string name="dev_log_clear">ログを消去</string>
+
     <!-- Settings: Privacy & About -->
     <string name="section_privacy">仕組みとプライバシー</string>
     <string name="privacy_title">完全オフライン・通信権限ゼロ</string>
-    <string name="privacy_body">このアプリは端末内で Bus+ 通知を解析し、Android 16 ライブ更新や Xiaomi HyperIsland に変換します。\n\nインターネット権限を一切持たず、外部へデータを送信することはできません。</string>
+    <string name="privacy_body">このアプリは端末内で Bus+ 通知を解析し、Android 16 ネイティブ ライブ更新に変換します。\n\nインターネット権限を一切持たず、外部へデータを送信することはできません。</string>
 
     <string name="section_about">アプリについて</string>
     <string name="about_version_title">バージョン</string>

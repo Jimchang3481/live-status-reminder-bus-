@@ -22,29 +22,6 @@ enum class CapsuleStyle(val prefValue: String) {
     }
 }
 
-enum class RenderEngine(val prefValue: String) {
-    AUTO("auto"),
-    HYPER_ISLAND("hyper_island"),
-    ANDROID_NATIVE("android_native");
-
-    companion object {
-        fun fromPref(value: String?): RenderEngine =
-            entries.firstOrNull { it.prefValue == value } ?: AUTO
-    }
-}
-
-enum class AlertMode(val prefValue: String) {
-    SILENT("silent"),
-    APPROACHING_ONLY("approaching_only"),
-    ALWAYS("always");
-
-    companion object {
-        fun fromPref(value: String?, legacySoundVibration: Boolean = false): AlertMode =
-            entries.firstOrNull { it.prefValue == value }
-                ?: if (legacySoundVibration) ALWAYS else SILENT
-    }
-}
-
 enum class AppLanguage(val tag: String) {
     SYSTEM(""),
     ZH_TW("zh-TW"),
@@ -72,20 +49,13 @@ object BusPreferences {
     const val THEME_PREFS_NAME = "app_theme_mode"
     const val KEY_THEME = "theme"
     const val KEY_CAPSULE_STYLE = "capsule_style"
-    const val KEY_RENDER_ENGINE = "render_engine"
-    const val KEY_ALERT_MODE = "alert_mode"
-    const val KEY_LEGACY_SOUND_VIBRATION = "notification_sound_vibration"
     const val KEY_SHOW_PROGRESS_BAR = "show_progress_bar"
-    const val KEY_HYPER_ISLAND_FIRST_FLOAT = "hyper_island_first_float"
     const val KEY_INCLUDE_ROUTE_APPROACHING = "include_route_when_approaching"
+    const val KEY_DIAGNOSTIC_LOG_ENABLED = "diagnostic_log_enabled"
 
     private val LIVE_REFRESH_KEYS = setOf(
         KEY_CAPSULE_STYLE,
-        KEY_RENDER_ENGINE,
-        KEY_ALERT_MODE,
-        KEY_LEGACY_SOUND_VIBRATION,
         KEY_SHOW_PROGRESS_BAR,
-        KEY_HYPER_ISLAND_FIRST_FLOAT,
         KEY_INCLUDE_ROUTE_APPROACHING,
     )
 
@@ -101,27 +71,6 @@ object BusPreferences {
         prefs(context).edit { putString(KEY_CAPSULE_STYLE, style.prefValue) }
     }
 
-    fun getRenderEngine(context: Context): RenderEngine =
-        RenderEngine.fromPref(prefs(context).getString(KEY_RENDER_ENGINE, RenderEngine.AUTO.prefValue))
-
-    fun setRenderEngine(context: Context, engine: RenderEngine) {
-        prefs(context).edit { putString(KEY_RENDER_ENGINE, engine.prefValue) }
-    }
-
-    fun getAlertMode(context: Context): AlertMode {
-        val p = prefs(context)
-        val raw = p.getString(KEY_ALERT_MODE, null)
-        val legacy = p.getBoolean(KEY_LEGACY_SOUND_VIBRATION, false)
-        return AlertMode.fromPref(raw, legacy)
-    }
-
-    fun setAlertMode(context: Context, mode: AlertMode) {
-        prefs(context).edit {
-            putString(KEY_ALERT_MODE, mode.prefValue)
-            putBoolean(KEY_LEGACY_SOUND_VIBRATION, mode != AlertMode.SILENT)
-        }
-    }
-
     fun isShowProgressBar(context: Context): Boolean =
         prefs(context).getBoolean(KEY_SHOW_PROGRESS_BAR, true)
 
@@ -129,18 +78,21 @@ object BusPreferences {
         prefs(context).edit { putBoolean(KEY_SHOW_PROGRESS_BAR, enabled) }
     }
 
-    fun isHyperIslandFirstFloat(context: Context): Boolean =
-        prefs(context).getBoolean(KEY_HYPER_ISLAND_FIRST_FLOAT, true)
-
-    fun setHyperIslandFirstFloat(context: Context, enabled: Boolean) {
-        prefs(context).edit { putBoolean(KEY_HYPER_ISLAND_FIRST_FLOAT, enabled) }
-    }
-
     fun isIncludeRouteWhenApproaching(context: Context): Boolean =
         prefs(context).getBoolean(KEY_INCLUDE_ROUTE_APPROACHING, true)
 
     fun setIncludeRouteWhenApproaching(context: Context, enabled: Boolean) {
         prefs(context).edit { putBoolean(KEY_INCLUDE_ROUTE_APPROACHING, enabled) }
+    }
+
+    fun isDiagnosticLogEnabled(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_DIAGNOSTIC_LOG_ENABLED, false)
+
+    fun setDiagnosticLogEnabled(context: Context, enabled: Boolean) {
+        prefs(context).edit { putBoolean(KEY_DIAGNOSTIC_LOG_ENABLED, enabled) }
+        if (!enabled) {
+            BusDiagnosticLog.clear()
+        }
     }
 
     fun getAppLanguage(context: Context): AppLanguage =

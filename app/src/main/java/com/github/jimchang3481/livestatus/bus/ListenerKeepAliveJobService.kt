@@ -19,7 +19,9 @@ class ListenerKeepAliveJobService : JobService() {
                     ListenerHealthManager.listenerComponent(this),
                 )
             }
-            BusDiagnosticLog.record("KeepAlive", "Listener disconnected", "rebind_requested")
+            if (BusPreferences.isDiagnosticLogEnabled(this)) {
+                BusDiagnosticLog.record("KeepAlive", "Listener disconnected", "rebind_requested")
+            }
         }
         jobFinished(params, false)
         return false

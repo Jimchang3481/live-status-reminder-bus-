@@ -2,8 +2,6 @@ package com.github.jimchang3481.livestatus.bus
 
 import com.github.jimchang3481.livestatus.bus.LiveStatusNotificationParser.BusEvent
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LiveStatusNotificationParserTest {
@@ -249,21 +247,7 @@ class LiveStatusNotificationParserTest {
     }
 
     @Test
-    fun xiaomiRenderEngine_switching() {
-        assertTrue(XiaomiHyperIslandRenderer.shouldRender(RenderEngine.AUTO, "Xiaomi", "Xiaomi"))
-        assertTrue(XiaomiHyperIslandRenderer.shouldRender(RenderEngine.AUTO, "Xiaomi", "Redmi"))
-        assertFalse(XiaomiHyperIslandRenderer.shouldRender(RenderEngine.AUTO, "Google", "google"))
-
-        assertTrue(XiaomiHyperIslandRenderer.shouldRender(RenderEngine.HYPER_ISLAND, "Google", "google"))
-        assertFalse(XiaomiHyperIslandRenderer.shouldRender(RenderEngine.ANDROID_NATIVE, "Xiaomi", "Xiaomi"))
-    }
-
-    @Test
-    fun preferences_enumMigrationAndLanguageTag() {
-        assertEquals(AlertMode.ALWAYS, AlertMode.fromPref(null, legacySoundVibration = true))
-        assertEquals(AlertMode.SILENT, AlertMode.fromPref(null, legacySoundVibration = false))
-        assertEquals(AlertMode.APPROACHING_ONLY, AlertMode.fromPref("approaching_only", legacySoundVibration = false))
-
+    fun appLanguage_fromTag() {
         assertEquals(AppLanguage.ZH_TW, AppLanguage.fromTag("zh-TW"))
         assertEquals(AppLanguage.ZH_TW, AppLanguage.fromTag("zh-Hant-TW"))
         assertEquals(AppLanguage.ZH_CN, AppLanguage.fromTag("zh-CN"))

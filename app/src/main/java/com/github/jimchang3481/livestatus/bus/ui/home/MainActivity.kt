@@ -4,6 +4,8 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.ActivityNotFoundException
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -56,8 +58,6 @@ import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Smartphone
-import androidx.compose.material.icons.rounded.Tune
-import androidx.compose.material.icons.rounded.Vibration
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -86,7 +86,6 @@ import androidx.core.view.WindowCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import com.github.jimchang3481.livestatus.bus.AlertMode
 import com.github.jimchang3481.livestatus.bus.AppLanguage
 import com.github.jimchang3481.livestatus.bus.BuildConfig
 import com.github.jimchang3481.livestatus.bus.BusDiagnosticLog
@@ -97,7 +96,6 @@ import com.github.jimchang3481.livestatus.bus.LiveStatusNotificationListenerServ
 import com.github.jimchang3481.livestatus.bus.LiveStatusNotificationParser.BusEvent
 import com.github.jimchang3481.livestatus.bus.LiveStatusReminder
 import com.github.jimchang3481.livestatus.bus.R
-import com.github.jimchang3481.livestatus.bus.RenderEngine
 import com.github.jimchang3481.livestatus.bus.clearMockBusUpdate
 import com.github.jimchang3481.livestatus.bus.sendMockBusUpdate
 import com.github.jimchang3481.livestatus.bus.testStandbyFilter
@@ -535,7 +533,9 @@ fun HomeTab() {
     var areNotificationsEnabled by remember { mutableStateOf(canPostNotifications(context)) }
     var canPostPromoted by remember { mutableStateOf(LiveStatusReminder.canPostPromotedNotifications(context)) }
     var isIgnoringBattery by remember { mutableStateOf(ListenerHealthManager.isIgnoringBatteryOptimizations(context)) }
-    var logEntries by remember { mutableStateOf(BusDiagnosticLog.snapshot()) }
+
+    val syncSyncedMsg = stringResource(R.string.sync_feedback_synced)
+    val syncRebindMsg = stringResource(R.string.sync_feedback_rebind)
 
     fun refreshAllState() {
         isListenerEnabled = ListenerHealthManager.isNotificationListenerGranted(context)
@@ -543,7 +543,6 @@ fun HomeTab() {
         areNotificationsEnabled = canPostNotifications(context)
         canPostPromoted = LiveStatusReminder.canPostPromotedNotifications(context)
         isIgnoringBattery = ListenerHealthManager.isIgnoringBatteryOptimizations(context)
-        logEntries = BusDiagnosticLog.snapshot()
     }
 
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
@@ -704,11 +703,7 @@ fun HomeTab() {
                                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                 val synced = ListenerHealthManager.ensureListenerBoundOrSync(context)
                                 refreshAllState()
-                                val msg = if (synced) {
-                                    context.getString(R.string.sync_feedback_synced)
-                                } else {
-                                    context.getString(R.string.sync_feedback_rebind)
-                                }
+                                val msg = if (synced) syncSyncedMsg else syncRebindMsg
                                 Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
                             },
                             colors = ButtonDefaults.buttonColors(
@@ -757,11 +752,7 @@ fun HomeTab() {
                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                     val synced = ListenerHealthManager.ensureListenerBoundOrSync(context)
                     refreshAllState()
-                    val msg = if (synced) {
-                        context.getString(R.string.sync_feedback_synced)
-                    } else {
-                        context.getString(R.string.sync_feedback_rebind)
-                    }
+                    val msg = if (synced) syncSyncedMsg else syncRebindMsg
                     Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
                 },
                 modifier = Modifier
@@ -892,9 +883,7 @@ fun HomeTab() {
         val drawerRotation by animateFloatAsState(if (drawerExpanded) 90f else 0f, label = "drawerRotation")
 
         Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = 12.dp),
+            modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(20.dp),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
         ) {
@@ -955,7 +944,6 @@ fun HomeTab() {
                                     notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                                 } else {
                                     LiveStatusReminder.sendMockBusUpdate(context, 0, true)
-                                    logEntries = BusDiagnosticLog.snapshot()
                                 }
                             },
                         )
@@ -970,7 +958,6 @@ fun HomeTab() {
                                     notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                                 } else {
                                     LiveStatusReminder.sendMockBusUpdate(context, 7, false)
-                                    logEntries = BusDiagnosticLog.snapshot()
                                 }
                             },
                         )
@@ -982,7 +969,6 @@ fun HomeTab() {
                             onClick = {
                                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                 val reason = LiveStatusReminder.testStandbyFilter(context)
-                                logEntries = BusDiagnosticLog.snapshot()
                                 Toast.makeText(
                                     context,
                                     context.getString(R.string.dev_standby_filtered_toast, reason),
@@ -1000,128 +986,6 @@ fun HomeTab() {
                                 LiveStatusReminder.clearMockBusUpdate(context)
                             },
                         )
-                    }
-                }
-            }
-        }
-
-        // Collapsible diagnostic log card
-        var logExpanded by remember { mutableStateOf(false) }
-        val logRotation by animateFloatAsState(if (logExpanded) 90f else 0f, label = "logRotation")
-
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        ) {
-            Column {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable {
-                            logExpanded = !logExpanded
-                            if (logExpanded) {
-                                logEntries = BusDiagnosticLog.snapshot()
-                            }
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        }
-                        .padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.BugReport,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(24.dp),
-                    )
-                    Spacer(modifier = Modifier.width(16.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(R.string.dev_log_title),
-                            style = MaterialTheme.typography.bodyLarge,
-                            fontWeight = FontWeight.Medium,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
-                        Text(
-                            text = stringResource(R.string.dev_log_subtitle),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(16.dp))
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.rotate(logRotation),
-                    )
-                }
-
-                AnimatedVisibility(
-                    visible = logExpanded,
-                    enter = expandVertically(),
-                    exit = shrinkVertically(),
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .padding(horizontal = 16.dp)
-                            .padding(bottom = 16.dp),
-                    ) {
-                        HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
-                        Spacer(modifier = Modifier.height(12.dp))
-                        if (logEntries.isEmpty()) {
-                            Text(
-                                text = stringResource(R.string.dev_log_empty),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        } else {
-                            logEntries.forEach { entry ->
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(bottom = 8.dp)
-                                        .clip(RoundedCornerShape(12.dp))
-                                        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                                        .padding(10.dp),
-                                ) {
-                                    Text(
-                                        text = "${entry.timeText} · ${entry.outcome}",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontFamily = FontFamily.Monospace,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.primary,
-                                    )
-                                    if (entry.title.isNotBlank()) {
-                                        Text(
-                                            text = entry.title,
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurface,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-                                    }
-                                    if (entry.text.isNotBlank()) {
-                                        Text(
-                                            text = entry.text,
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            maxLines = 2,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-                                    }
-                                }
-                            }
-                            TextButton(
-                                onClick = {
-                                    BusDiagnosticLog.clear()
-                                    logEntries = emptyList()
-                                },
-                                modifier = Modifier.align(Alignment.End),
-                            ) {
-                                Text(stringResource(R.string.dev_log_clear))
-                            }
-                        }
                     }
                 }
             }
@@ -1212,25 +1076,24 @@ fun SettingsTab(themeMode: String, onThemeModeChange: (String) -> Unit) {
     val lifecycleOwner = LocalLifecycleOwner.current
 
     var capsuleStyle by remember { mutableStateOf(BusPreferences.getCapsuleStyle(context)) }
-    var renderEngine by remember { mutableStateOf(BusPreferences.getRenderEngine(context)) }
-    var alertMode by remember { mutableStateOf(BusPreferences.getAlertMode(context)) }
     var appLanguage by remember { mutableStateOf(BusPreferences.getAppLanguage(context)) }
     var showProgressBar by remember { mutableStateOf(BusPreferences.isShowProgressBar(context)) }
-    var hyperIslandFirstFloat by remember { mutableStateOf(BusPreferences.isHyperIslandFirstFloat(context)) }
     var includeRouteWhenApproaching by remember {
         mutableStateOf(BusPreferences.isIncludeRouteWhenApproaching(context))
     }
+    var diagnosticLogEnabled by remember { mutableStateOf(BusPreferences.isDiagnosticLogEnabled(context)) }
+    var logEntries by remember { mutableStateOf(BusDiagnosticLog.snapshot()) }
 
     var showThemeMenu by remember { mutableStateOf(false) }
     var showLanguageMenu by remember { mutableStateOf(false) }
     var showStyleMenu by remember { mutableStateOf(false) }
-    var showEngineMenu by remember { mutableStateOf(false) }
-    var showAlertMenu by remember { mutableStateOf(false) }
 
     var isListenerEnabled by remember { mutableStateOf(ListenerHealthManager.isNotificationListenerGranted(context)) }
     var areNotificationsEnabled by remember { mutableStateOf(canPostNotifications(context)) }
     var canPostPromoted by remember { mutableStateOf(LiveStatusReminder.canPostPromotedNotifications(context)) }
     var isIgnoringBattery by remember { mutableStateOf(ListenerHealthManager.isIgnoringBatteryOptimizations(context)) }
+
+    val logCopiedMsg = stringResource(R.string.dev_log_copied)
 
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission(),
@@ -1247,6 +1110,9 @@ fun SettingsTab(themeMode: String, onThemeModeChange: (String) -> Unit) {
                 canPostPromoted = LiveStatusReminder.canPostPromotedNotifications(context)
                 isIgnoringBattery = ListenerHealthManager.isIgnoringBatteryOptimizations(context)
                 appLanguage = BusPreferences.getAppLanguage(context)
+                if (diagnosticLogEnabled) {
+                    logEntries = BusDiagnosticLog.snapshot()
+                }
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -1441,71 +1307,6 @@ fun SettingsTab(themeMode: String, onThemeModeChange: (String) -> Unit) {
             }
         }
 
-        PreferenceGroupHeader(stringResource(R.string.section_display_engine))
-
-        Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = 16.dp),
-            shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        ) {
-            Column {
-                Box {
-                    PreferenceItem(
-                        icon = Icons.Rounded.Tune,
-                        title = stringResource(R.string.pref_render_engine_title),
-                        subtitle = renderEngineLabel(renderEngine),
-                        onClick = {
-                            showEngineMenu = true
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        },
-                    )
-
-                    DropdownMenu(
-                        expanded = showEngineMenu,
-                        onDismissRequest = { showEngineMenu = false },
-                    ) {
-                        RenderEngine.entries.forEach { engine ->
-                            DropdownMenuItem(
-                                text = { Text(renderEngineLabel(engine)) },
-                                onClick = {
-                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    renderEngine = engine
-                                    BusPreferences.setRenderEngine(context, engine)
-                                    showEngineMenu = false
-                                },
-                            )
-                        }
-                    }
-                }
-
-                if (renderEngine != RenderEngine.ANDROID_NATIVE) {
-                    HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
-                    PreferenceItem(
-                        icon = Icons.Rounded.Smartphone,
-                        title = stringResource(R.string.pref_hyper_float_title),
-                        subtitle = stringResource(R.string.pref_hyper_float_subtitle),
-                        onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            hyperIslandFirstFloat = !hyperIslandFirstFloat
-                            BusPreferences.setHyperIslandFirstFloat(context, hyperIslandFirstFloat)
-                        },
-                        action = {
-                            Switch(
-                                checked = hyperIslandFirstFloat,
-                                onCheckedChange = {
-                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    hyperIslandFirstFloat = it
-                                    BusPreferences.setHyperIslandFirstFloat(context, it)
-                                },
-                            )
-                        },
-                    )
-                }
-            }
-        }
-
         PreferenceGroupHeader(stringResource(R.string.section_notifications))
 
         ExpandablePermissionCard(
@@ -1571,43 +1372,6 @@ fun SettingsTab(themeMode: String, onThemeModeChange: (String) -> Unit) {
             },
             haptic = haptic,
         )
-
-        Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = 16.dp),
-            shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        ) {
-            Box {
-                PreferenceItem(
-                    icon = Icons.Rounded.Vibration,
-                    title = stringResource(R.string.pref_alert_mode_title),
-                    subtitle = alertModeLabel(alertMode),
-                    onClick = {
-                        showAlertMenu = true
-                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    },
-                )
-
-                DropdownMenu(
-                    expanded = showAlertMenu,
-                    onDismissRequest = { showAlertMenu = false },
-                ) {
-                    AlertMode.entries.forEach { mode ->
-                        DropdownMenuItem(
-                            text = { Text(alertModeLabel(mode)) },
-                            onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                alertMode = mode
-                                BusPreferences.setAlertMode(context, mode)
-                                showAlertMenu = false
-                            },
-                        )
-                    }
-                }
-            }
-        }
 
         PreferenceGroupHeader(stringResource(R.string.section_xiaomi))
 
@@ -1677,6 +1441,126 @@ fun SettingsTab(themeMode: String, onThemeModeChange: (String) -> Unit) {
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Text(stringResource(R.string.action_app_system_settings))
+                }
+            }
+        }
+
+        PreferenceGroupHeader(stringResource(R.string.section_diagnostics))
+
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 16.dp),
+            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        ) {
+            Column {
+                PreferenceItem(
+                    icon = Icons.Rounded.BugReport,
+                    title = stringResource(R.string.pref_diag_log_title),
+                    subtitle = stringResource(R.string.pref_diag_log_subtitle),
+                    onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        val next = !diagnosticLogEnabled
+                        diagnosticLogEnabled = next
+                        BusPreferences.setDiagnosticLogEnabled(context, next)
+                        logEntries = if (next) BusDiagnosticLog.snapshot() else emptyList()
+                    },
+                    action = {
+                        Switch(
+                            checked = diagnosticLogEnabled,
+                            onCheckedChange = { next ->
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                diagnosticLogEnabled = next
+                                BusPreferences.setDiagnosticLogEnabled(context, next)
+                                logEntries = if (next) BusDiagnosticLog.snapshot() else emptyList()
+                            },
+                        )
+                    },
+                )
+
+                AnimatedVisibility(
+                    visible = diagnosticLogEnabled,
+                    enter = expandVertically(),
+                    exit = shrinkVertically(),
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .padding(horizontal = 16.dp)
+                            .padding(bottom = 16.dp),
+                    ) {
+                        HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
+                        Spacer(modifier = Modifier.height(12.dp))
+                        if (logEntries.isEmpty()) {
+                            Text(
+                                text = stringResource(R.string.dev_log_empty),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        } else {
+                            logEntries.forEach { entry ->
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(bottom = 8.dp)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                                        .padding(10.dp),
+                                ) {
+                                    Text(
+                                        text = "${entry.timeText} · ${entry.outcome}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontFamily = FontFamily.Monospace,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.primary,
+                                    )
+                                    if (entry.title.isNotBlank()) {
+                                        Text(
+                                            text = entry.title,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+                                    if (entry.text.isNotBlank()) {
+                                        Text(
+                                            text = entry.text,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+                                }
+                            }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.End,
+                            ) {
+                                TextButton(
+                                    onClick = {
+                                        val formatted = logEntries.joinToString("\n") { entry ->
+                                            "[${entry.timeText}] (${entry.outcome}) ${entry.title} | ${entry.text}"
+                                        }
+                                        val clipboard = context.getSystemService(ClipboardManager::class.java)
+                                        clipboard.setPrimaryClip(ClipData.newPlainText("Bus+ Parse Log", formatted))
+                                        Toast.makeText(context, logCopiedMsg, Toast.LENGTH_SHORT).show()
+                                    },
+                                ) {
+                                    Text(stringResource(R.string.dev_log_copy))
+                                }
+                                TextButton(
+                                    onClick = {
+                                        BusDiagnosticLog.clear()
+                                        logEntries = emptyList()
+                                    },
+                                ) {
+                                    Text(stringResource(R.string.dev_log_clear))
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -1777,18 +1661,4 @@ private fun capsuleStyleLabel(style: CapsuleStyle): String = when (style) {
     CapsuleStyle.COMPACT -> stringResource(R.string.style_compact)
     CapsuleStyle.ETA_ONLY -> stringResource(R.string.style_eta_only)
     CapsuleStyle.ROUTE_STATION -> stringResource(R.string.style_route_station)
-}
-
-@Composable
-private fun renderEngineLabel(engine: RenderEngine): String = when (engine) {
-    RenderEngine.AUTO -> stringResource(R.string.engine_auto)
-    RenderEngine.HYPER_ISLAND -> stringResource(R.string.engine_hyper_island)
-    RenderEngine.ANDROID_NATIVE -> stringResource(R.string.engine_android_native)
-}
-
-@Composable
-private fun alertModeLabel(mode: AlertMode): String = when (mode) {
-    AlertMode.SILENT -> stringResource(R.string.alert_silent)
-    AlertMode.APPROACHING_ONLY -> stringResource(R.string.alert_approaching_only)
-    AlertMode.ALWAYS -> stringResource(R.string.alert_always)
 }

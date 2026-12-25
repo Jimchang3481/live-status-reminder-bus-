@@ -44,12 +44,10 @@ class LiveStatusNotificationListenerService : NotificationListenerService() {
     private var lastBusUpdate: LiveStatusNotificationParser.BusUpdate? = null
     private var lastBaselineMinutes: Int = 30
     private val maxMinutesByKey = mutableMapOf<String, Int>()
-    private var lastAlertedApproachingKey: String? = null
 
     private val timeoutRunnable = Runnable {
         activeSourceKey = null
         lastBusUpdate = null
-        lastAlertedApproachingKey = null
         maxMinutesByKey.clear()
         LiveStatusReminder.clearBusUpdate(this)
     }
@@ -63,7 +61,6 @@ class LiveStatusNotificationListenerService : NotificationListenerService() {
                             context = this,
                             update = current,
                             baselineMinutes = lastBaselineMinutes,
-                            forceAlert = false,
                         )
                     }
                 }
@@ -93,7 +90,9 @@ class LiveStatusNotificationListenerService : NotificationListenerService() {
 
         val (title, text) = extractNotificationContent(statusBarNotification)
         val result = LiveStatusNotificationParser.parseBusWithReason(title, text)
-        BusDiagnosticLog.record(title, text, result.reason)
+        if (BusPreferences.isDiagnosticLogEnabled(this)) {
+            BusDiagnosticLog.record(title, text, result.reason)
+        }
 
         if (result.update.event != LiveStatusNotificationParser.BusEvent.NONE) {
             showAndTrack(statusBarNotification.key, result.update)
@@ -108,9 +107,6 @@ class LiveStatusNotificationListenerService : NotificationListenerService() {
         if (isGroupSummary(statusBarNotification.notification)) return
 
         maxMinutesByKey.remove(statusBarNotification.key)
-        if (statusBarNotification.key == lastAlertedApproachingKey) {
-            lastAlertedApproachingKey = null
-        }
 
         if (activeSourceKey == null || statusBarNotification.key == activeSourceKey) {
             restoreActiveBusNotification(excludingKey = statusBarNotification.key)
@@ -137,7 +133,6 @@ class LiveStatusNotificationListenerService : NotificationListenerService() {
         timeoutHandler.removeCallbacks(timeoutRunnable)
         activeSourceKey = null
         lastBusUpdate = null
-        lastAlertedApproachingKey = null
         maxMinutesByKey.clear()
         super.onDestroy()
     }
@@ -167,7 +162,6 @@ class LiveStatusNotificationListenerService : NotificationListenerService() {
             timeoutHandler.removeCallbacks(timeoutRunnable)
             activeSourceKey = null
             lastBusUpdate = null
-            lastAlertedApproachingKey = null
             LiveStatusReminder.clearBusUpdate(this)
         }
     }
@@ -183,17 +177,6 @@ class LiveStatusNotificationListenerService : NotificationListenerService() {
             maxMinutesByKey[key] ?: 15
         }
 
-        val isApproaching = update.event == LiveStatusNotificationParser.BusEvent.APPROACHING
-        val shouldForceAlert = if (isApproaching && lastAlertedApproachingKey != key) {
-            lastAlertedApproachingKey = key
-            true
-        } else {
-            if (!isApproaching && lastAlertedApproachingKey == key) {
-                lastAlertedApproachingKey = null
-            }
-            false
-        }
-
         activeSourceKey = key
         lastBusUpdate = update
         lastBaselineMinutes = baseline
@@ -202,7 +185,6 @@ class LiveStatusNotificationListenerService : NotificationListenerService() {
             context = this,
             update = update,
             baselineMinutes = baseline,
-            forceAlert = shouldForceAlert,
         )
         resetTimeout(update)
     }
