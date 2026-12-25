@@ -100,12 +100,6 @@
     <string name="pref_live_icon_title">Live Update Left Icon</string>
     <string name="icon_style_bus">Default Bus Icon</string>
     <string name="icon_style_app">App Icon</string>
-    <string name="icon_style_custom">Custom Image</string>
-    <string name="pref_custom_icon_upload_title">Choose or Replace Custom Icon</string>
-    <string name="pref_custom_icon_upload_subtitle">PNG / WebP / JPG up to 2 MB (transparent PNG recommended; auto-resized to 96×96)</string>
-    <string name="custom_icon_import_success">Custom icon applied</string>
-    <string name="custom_icon_import_too_large">Image exceeds 2 MB limit. Please pick a smaller file.</string>
-    <string name="custom_icon_import_invalid">Could not decode image. Please use PNG, WebP, or JPG.</string>
 
     <string name="pref_capsule_style_title">Capsule Text Format</string>
     <string name="capsule_preview_label">Live Capsule Preview</string>

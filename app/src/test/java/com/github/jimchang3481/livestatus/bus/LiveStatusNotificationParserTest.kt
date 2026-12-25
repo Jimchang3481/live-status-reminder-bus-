@@ -257,13 +257,9 @@ class LiveStatusNotificationParserTest {
     }
 
     @Test
-    fun liveIconStyle_and_sampleSize() {
+    fun liveIconStyle_fromPref() {
         assertEquals(LiveIconStyle.BUS, LiveIconStyle.fromPref(null))
         assertEquals(LiveIconStyle.APP, LiveIconStyle.fromPref("app"))
-        assertEquals(LiveIconStyle.CUSTOM, LiveIconStyle.fromPref("custom"))
-
-        assertEquals(1, LiveIconManager.calculateInSampleSize(96, 96, 192))
-        assertEquals(2, LiveIconManager.calculateInSampleSize(512, 512, 192))
-        assertEquals(16, LiveIconManager.calculateInSampleSize(4096, 3072, 192))
+        assertEquals(LiveIconStyle.BUS, LiveIconStyle.fromPref("custom"))
     }
 }

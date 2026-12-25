@@ -100,12 +100,6 @@
     <string name="pref_live_icon_title">实时动态左侧图标</string>
     <string name="icon_style_bus">默认公交图标</string>
     <string name="icon_style_app">App 图标</string>
-    <string name="icon_style_custom">自定义图案</string>
-    <string name="pref_custom_icon_upload_title">选择或更换自定义图案</string>
-    <string name="pref_custom_icon_upload_subtitle">支持 PNG / WebP / JPG（上限 2 MB），建议透明底图，系统自动缩放为 96×96</string>
-    <string name="custom_icon_import_success">已应用自定义图案</string>
-    <string name="custom_icon_import_too_large">图片超过 2 MB 上限，请选择较小的文件</string>
-    <string name="custom_icon_import_invalid">无法读取图片，请改用 PNG / WebP / JPG 格式</string>
 
     <string name="pref_capsule_style_title">实时动态文字格式</string>
     <string name="capsule_preview_label">胶囊实时预览</string>

@@ -108,9 +108,12 @@ object LiveStatusReminder {
             null
         }
 
-        val smallIcon = LiveIconManager.resolveSmallIcon(context)
+        val smallIconRes = when (BusPreferences.getLiveIconStyle(context)) {
+            LiveIconStyle.APP -> R.drawable.ic_app_status_icon
+            LiveIconStyle.BUS -> R.drawable.ic_bus_silhouette
+        }
         val builder = Notification.Builder(context, CHANNEL_ID_SILENT)
-            .setSmallIcon(smallIcon)
+            .setSmallIcon(smallIconRes)
             .setContentTitle(routeText)
             .setContentText(expandedText)
             .setCategory(Notification.CATEGORY_NAVIGATION)

@@ -25,8 +25,7 @@ enum class CapsuleStyle(val prefValue: String) {
 
 enum class LiveIconStyle(val prefValue: String) {
     BUS("bus"),
-    APP("app"),
-    CUSTOM("custom");
+    APP("app");
 
     companion object {
         fun fromPref(value: String?): LiveIconStyle =
@@ -62,7 +61,6 @@ object BusPreferences {
     const val KEY_THEME = "theme"
     const val KEY_CAPSULE_STYLE = "capsule_style"
     const val KEY_LIVE_ICON_STYLE = "live_icon_style"
-    const val KEY_CUSTOM_ICON_VERSION = "custom_icon_version"
     const val KEY_SHOW_PROGRESS_BAR = "show_progress_bar"
     const val KEY_INCLUDE_ROUTE_APPROACHING = "include_route_when_approaching"
     const val KEY_DIAGNOSTIC_LOG_ENABLED = "diagnostic_log_enabled"
@@ -70,7 +68,6 @@ object BusPreferences {
     private val LIVE_REFRESH_KEYS = setOf(
         KEY_CAPSULE_STYLE,
         KEY_LIVE_ICON_STYLE,
-        KEY_CUSTOM_ICON_VERSION,
         KEY_SHOW_PROGRESS_BAR,
         KEY_INCLUDE_ROUTE_APPROACHING,
     )
@@ -92,14 +89,6 @@ object BusPreferences {
 
     fun setLiveIconStyle(context: Context, style: LiveIconStyle) {
         prefs(context).edit { putString(KEY_LIVE_ICON_STYLE, style.prefValue) }
-    }
-
-    fun getCustomIconVersion(context: Context): Int =
-        prefs(context).getInt(KEY_CUSTOM_ICON_VERSION, 0)
-
-    fun bumpCustomIconVersion(context: Context) {
-        val next = getCustomIconVersion(context) + 1
-        prefs(context).edit { putInt(KEY_CUSTOM_ICON_VERSION, next) }
     }
 
     fun isShowProgressBar(context: Context): Boolean =

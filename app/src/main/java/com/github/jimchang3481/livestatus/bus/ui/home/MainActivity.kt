@@ -33,7 +33,6 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -63,7 +62,6 @@ import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Smartphone
-import androidx.compose.material.icons.rounded.Upload
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -74,12 +72,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
@@ -102,7 +97,6 @@ import com.github.jimchang3481.livestatus.bus.BusDiagnosticLog
 import com.github.jimchang3481.livestatus.bus.BusPreferences
 import com.github.jimchang3481.livestatus.bus.CapsuleStyle
 import com.github.jimchang3481.livestatus.bus.ListenerHealthManager
-import com.github.jimchang3481.livestatus.bus.LiveIconManager
 import com.github.jimchang3481.livestatus.bus.LiveIconStyle
 import com.github.jimchang3481.livestatus.bus.LiveStatusNotificationListenerService
 import com.github.jimchang3481.livestatus.bus.LiveStatusNotificationParser.BusEvent
@@ -1166,19 +1160,10 @@ fun HomeTab(
 private fun CapsulePreviewBanner(
     capsuleStyle: CapsuleStyle,
     liveIconStyle: LiveIconStyle,
-    customIconVersion: Int,
     includeRouteWhenApproaching: Boolean,
 ) {
-    val context = LocalContext.current
     val localizedContext = LocalLocalizedContext.current
     val sampleStation = t(R.string.mock_station_name)
-    val customBitmap = remember(liveIconStyle, customIconVersion) {
-        if (liveIconStyle == LiveIconStyle.CUSTOM) {
-            LiveIconManager.loadCustomIconBitmap(context)?.asImageBitmap()
-        } else {
-            null
-        }
-    }
 
     val countdownPreview = LiveStatusReminder.formatCapsuleText(
         context = localizedContext,
@@ -1218,13 +1203,11 @@ private fun CapsulePreviewBanner(
                 text = countdownPreview,
                 accentColor = Color(0xFF06C167),
                 liveIconStyle = liveIconStyle,
-                customBitmap = customBitmap,
             )
             CapsuleChipPreview(
                 text = approachingPreview,
                 accentColor = Color(0xFFFF5722),
                 liveIconStyle = liveIconStyle,
-                customBitmap = customBitmap,
             )
         }
     }
@@ -1235,7 +1218,6 @@ private fun CapsuleChipPreview(
     text: String,
     accentColor: Color,
     liveIconStyle: LiveIconStyle,
-    customBitmap: androidx.compose.ui.graphics.ImageBitmap?,
 ) {
     Surface(
         shape = RoundedCornerShape(999.dp),
@@ -1245,33 +1227,16 @@ private fun CapsuleChipPreview(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            when {
-                liveIconStyle == LiveIconStyle.CUSTOM && customBitmap != null -> {
-                    Image(
-                        bitmap = customBitmap,
-                        contentDescription = null,
-                        contentScale = ContentScale.Fit,
-                        colorFilter = ColorFilter.tint(accentColor),
-                        modifier = Modifier.size(16.dp),
-                    )
-                }
-                liveIconStyle == LiveIconStyle.APP -> {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_app_status_icon),
-                        contentDescription = null,
-                        tint = accentColor,
-                        modifier = Modifier.size(16.dp),
-                    )
-                }
-                else -> {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_bus_silhouette),
-                        contentDescription = null,
-                        tint = accentColor,
-                        modifier = Modifier.size(16.dp),
-                    )
-                }
+            val iconRes = when (liveIconStyle) {
+                LiveIconStyle.APP -> R.drawable.ic_app_status_icon
+                LiveIconStyle.BUS -> R.drawable.ic_bus_silhouette
             }
+            Icon(
+                painter = painterResource(iconRes),
+                contentDescription = null,
+                tint = accentColor,
+                modifier = Modifier.size(16.dp),
+            )
             Spacer(modifier = Modifier.width(6.dp))
             Text(
                 text = text,
@@ -1295,13 +1260,11 @@ fun SettingsTab(
     bottomContentPadding: androidx.compose.ui.unit.Dp,
 ) {
     val context = LocalContext.current
-    val localizedContext = LocalLocalizedContext.current
     val haptic = LocalHapticFeedback.current
     val lifecycleOwner = LocalLifecycleOwner.current
 
     var capsuleStyle by remember { mutableStateOf(BusPreferences.getCapsuleStyle(context)) }
     var liveIconStyle by remember { mutableStateOf(BusPreferences.getLiveIconStyle(context)) }
-    var customIconVersion by remember { mutableIntStateOf(BusPreferences.getCustomIconVersion(context)) }
     var showProgressBar by remember { mutableStateOf(BusPreferences.isShowProgressBar(context)) }
     var includeRouteWhenApproaching by remember {
         mutableStateOf(BusPreferences.isIncludeRouteWhenApproaching(context))
@@ -1320,35 +1283,12 @@ fun SettingsTab(
     var isIgnoringBattery by remember { mutableStateOf(ListenerHealthManager.isIgnoringBatteryOptimizations(context)) }
 
     val logCopiedMsg = t(R.string.dev_log_copied)
-    val iconSuccessMsg = t(R.string.custom_icon_import_success)
-    val iconTooLargeMsg = t(R.string.custom_icon_import_too_large)
-    val iconInvalidMsg = t(R.string.custom_icon_import_invalid)
 
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission(),
     ) {
         areNotificationsEnabled = canPostNotifications(context)
         canPostPromoted = LiveStatusReminder.canPostPromotedNotifications(context)
-    }
-
-    val customIconPickerLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument(),
-    ) { uri ->
-        if (uri != null) {
-            when (LiveIconManager.importCustomIcon(context, uri)) {
-                LiveIconManager.ImportResult.Success -> {
-                    liveIconStyle = LiveIconStyle.CUSTOM
-                    customIconVersion = BusPreferences.getCustomIconVersion(context)
-                    Toast.makeText(context, iconSuccessMsg, Toast.LENGTH_SHORT).show()
-                }
-                LiveIconManager.ImportResult.FileTooLarge -> {
-                    Toast.makeText(context, iconTooLargeMsg, Toast.LENGTH_SHORT).show()
-                }
-                LiveIconManager.ImportResult.InvalidImage -> {
-                    Toast.makeText(context, iconInvalidMsg, Toast.LENGTH_SHORT).show()
-                }
-            }
-        }
     }
 
     DisposableEffect(lifecycleOwner) {
@@ -1488,45 +1428,11 @@ fun SettingsTab(
                                 onClick = {
                                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                     showIconMenu = false
-                                    if (style == LiveIconStyle.CUSTOM && !LiveIconManager.hasCustomIcon(context)) {
-                                        customIconPickerLauncher.launch(
-                                            arrayOf("image/png", "image/webp", "image/jpeg"),
-                                        )
-                                    } else {
-                                        liveIconStyle = style
-                                        BusPreferences.setLiveIconStyle(context, style)
-                                    }
+                                    liveIconStyle = style
+                                    BusPreferences.setLiveIconStyle(context, style)
                                 },
                             )
                         }
-                    }
-                }
-
-                AnimatedVisibility(
-                    visible = liveIconStyle == LiveIconStyle.CUSTOM,
-                    enter = expandVertically(),
-                    exit = shrinkVertically(),
-                ) {
-                    Column {
-                        HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
-                        PreferenceItem(
-                            icon = Icons.Rounded.Upload,
-                            title = t(R.string.pref_custom_icon_upload_title),
-                            subtitle = t(R.string.pref_custom_icon_upload_subtitle),
-                            onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                customIconPickerLauncher.launch(
-                                    arrayOf("image/png", "image/webp", "image/jpeg"),
-                                )
-                            },
-                            action = {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            },
-                        )
                     }
                 }
 
@@ -1565,7 +1471,6 @@ fun SettingsTab(
                 CapsulePreviewBanner(
                     capsuleStyle = capsuleStyle,
                     liveIconStyle = liveIconStyle,
-                    customIconVersion = customIconVersion,
                     includeRouteWhenApproaching = includeRouteWhenApproaching,
                 )
 
@@ -1961,5 +1866,4 @@ private fun capsuleStyleLabel(style: CapsuleStyle): String = when (style) {
 private fun liveIconStyleLabel(style: LiveIconStyle): String = when (style) {
     LiveIconStyle.BUS -> t(R.string.icon_style_bus)
     LiveIconStyle.APP -> t(R.string.icon_style_app)
-    LiveIconStyle.CUSTOM -> t(R.string.icon_style_custom)
 }

@@ -100,12 +100,6 @@
     <string name="pref_live_icon_title">ライブ更新の左アイコン</string>
     <string name="icon_style_bus">デフォルトのバスアイコン</string>
     <string name="icon_style_app">アプリアイコン</string>
-    <string name="icon_style_custom">カスタム画像</string>
-    <string name="pref_custom_icon_upload_title">カスタム画像を選択または変更</string>
-    <string name="pref_custom_icon_upload_subtitle">PNG / WebP / JPG（上限 2 MB、透過 PNG 推奨、自動で 96×96 に縮小）</string>
-    <string name="custom_icon_import_success">カスタムアイコンを適用しました</string>
-    <string name="custom_icon_import_too_large">2 MB を超えています。小さい画像を選択してください。</string>
-    <string name="custom_icon_import_invalid">画像を読み込めませんでした。PNG / WebP / JPG を選択してください。</string>
 
     <string name="pref_capsule_style_title">カプセル表示形式</string>
     <string name="capsule_preview_label">カプセルプレビュー</string>
